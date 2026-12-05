@@ -339,3 +339,40 @@ def get_team_roster(team_abbrev: str, season: int):
     """, [team_abbrev, season]).df()
     conn.close()
     return df
+
+
+@st.cache_data(ttl=3600)
+def get_game_dates(season: int):
+    with connect() as conn:
+        rows = conn.execute("""
+            select distinct game_date
+            from main.mart_team_games
+            where season = ?
+            order by game_date
+        """, [season]).fetchall()
+    return [r[0] for r in rows]
+
+
+@st.cache_data(ttl=3600)
+def get_games_on_date(game_date):
+    with connect() as conn:
+        return conn.execute("""
+            select
+                home.game_id,
+                away.team_abbrev as away_team,
+                home.team_abbrev as home_team,
+                away.gf as away_goals,
+                home.gf as home_goals,
+                home.last_period_type,
+                away.xg_for as away_xg,
+                home.xg_for as home_xg,
+                away.sog_for as away_sog,
+                home.sog_for as home_sog
+            from main.mart_team_games as home
+            join main.mart_team_games as away
+                on away.game_id = home.game_id
+                and not away.is_home
+            where home.is_home
+                and home.game_date = ?
+            order by home.game_id
+        """, [game_date]).df()
