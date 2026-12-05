@@ -494,3 +494,55 @@ def build_streak_dots_grid(game_log_df):
         + "".join(dots)
         + "</div>"
     )
+
+
+def build_game_shot_map(shots_df, team_colors):
+    fig = make_rink_figure(height=480, display_range="full")
+    hovertemplate = (
+        "<b>%{customdata[0]}</b><br>"
+        "%{customdata[1]}<br>"
+        "P%{customdata[2]} %{customdata[3]}<br>"
+        "xG: %{customdata[4]}<br>"
+        "Strength: %{customdata[5]}"
+        "<extra></extra>"
+    )
+
+    for team, color in team_colors.items():
+        team_shots = shots_df[shots_df["team_abbrev"] == team]
+        groups = {
+            "shots": team_shots[~team_shots["event_type"].isin(["goal", "blocked-shot"])],
+            "blocked": team_shots[team_shots["event_type"] == "blocked-shot"],
+            "goals": team_shots[team_shots["event_type"] == "goal"],
+        }
+        for kind, df in groups.items():
+            if df.empty:
+                continue
+            if kind == "shots":
+                marker = dict(
+                    color=color, opacity=0.7, line=dict(width=0),
+                    size=6 + np.sqrt(df["x_goal"].fillna(0)) * 22,
+                )
+            elif kind == "blocked":
+                marker = dict(symbol="x", color="#374151", size=7, opacity=0.8, line=dict(width=1, color="#111827"))
+            else:
+                marker = dict(symbol="star", color=color, size=18, line=dict(color="white", width=1.5))
+
+            fig.add_trace(go.Scatter(
+                x=df["x_coord"],
+                y=df["y_coord"],
+                mode="markers",
+                marker=marker,
+                customdata=np.column_stack([
+                    df["shooter_name"].fillna("—"),
+                    df["event_type"].str.replace("-", " ").str.capitalize(),
+                    df["period"],
+                    df["time_in_period"],
+                    df["x_goal"].round(3),
+                    df["strength"],
+                ]),
+                hovertemplate=hovertemplate,
+                name=f"{team} {kind}",
+                showlegend=False,
+            ))
+
+    return fig

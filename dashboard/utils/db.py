@@ -423,3 +423,36 @@ def get_game_periods(game_id: int):
                 and not (t.game_type = 2 and s.period = 5)
             group by t.team_abbrev, s.period
         """, [game_id]).df()
+
+
+@st.cache_data(ttl=3600)
+def get_game_shots(game_id: int):
+    with connect() as conn:
+        return conn.execute("""
+            select
+                s.event_id,
+                t.team_abbrev,
+                t.is_home,
+                s.period,
+                s.time_in_period,
+                s.event_type,
+                s.x_coord,
+                s.y_coord,
+                s.net_x,
+                s.shot_distance,
+                s.x_goal,
+                s.strength,
+                s.highlight_clip_url,
+                shooter.full_name as shooter_name
+            from main.mart_shot_events as s
+            join main.mart_team_games as t
+                on t.game_id = s.game_id
+                and t.team_id = s.team_id
+            left join main.mart_players as shooter
+                on shooter.player_id = s.shooter_id
+            where s.game_id = ?
+                and s.x_coord is not null
+                and s.y_coord is not null
+                and not (t.game_type = 2 and s.period = 5)
+            order by s.period, s.seconds_in_period
+        """, [game_id]).df()

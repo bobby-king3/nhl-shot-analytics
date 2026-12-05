@@ -79,3 +79,13 @@ def extract_clip_url(customdata):
     if url not in ("", "nan", "None"):
         return url
     return ""
+
+def orient_shots_full_rink(shots_df):
+    # Home team shoots at the right net, away team at the left
+    shots = shots_df.copy()
+    shoots_right = shots["net_x"] > 0
+    # Shots over 100 ft have the wrong net_x and belong at the other net
+    shoots_right = shoots_right ^ (shots["shot_distance"] > 100)
+    flip = shoots_right != shots["is_home"]
+    shots.loc[flip, ["x_coord", "y_coord"]] *= -1
+    return shots

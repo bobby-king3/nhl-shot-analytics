@@ -1,7 +1,9 @@
 import streamlit as st
 
 from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
-from dashboard.utils.db import get_game_periods
+from dashboard.utils.chart_builders import build_game_shot_map
+from dashboard.utils.data_prep import orient_shots_full_rink
+from dashboard.utils.db import get_game_periods, get_game_shots
 from dashboard.utils.styling import hex_to_rgb
 
 
@@ -120,3 +122,20 @@ def render_game(game):
   {team_block(home, game['home_goals'], not away_won, 'Home')}
 </div>
 """, unsafe_allow_html=True)
+
+    shots = orient_shots_full_rink(get_game_shots(int(game["game_id"])))
+    team_colors = {away: away_color, home: home_color}
+
+    st.markdown("<div style='margin-top:20px'></div>", unsafe_allow_html=True)
+    st.markdown(
+        "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:6px;'>Shot Map</div>"
+        "<div style='display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,0.5);'>"
+        f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div></div>",
+        unsafe_allow_html=True,
+    )
+    st.plotly_chart(build_game_shot_map(shots, team_colors), width="stretch", key="game_shot_map")
+    st.markdown(
+        "<div style='font-size:11px; color:rgba(255,255,255,0.4);'>"
+        "★ Goal · ● Shot on goal or missed, sized by xG · ✕ Blocked</div>",
+        unsafe_allow_html=True,
+    )
