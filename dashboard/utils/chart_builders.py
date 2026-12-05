@@ -496,8 +496,8 @@ def build_streak_dots_grid(game_log_df):
     )
 
 
-def build_game_shot_map(shots_df, team_colors):
-    fig = make_rink_figure(height=480, display_range="full")
+def build_game_shot_map(shots_df, team_colors, height=480):
+    fig = make_rink_figure(height=height, display_range="full")
     hovertemplate = (
         "<b>%{customdata[0]}</b><br>"
         "%{customdata[1]}<br>"
@@ -539,6 +539,7 @@ def build_game_shot_map(shots_df, team_colors):
                     df["time_in_period"],
                     df["x_goal"].round(3),
                     df["strength"],
+                    df["highlight_clip_url"].fillna(""),
                 ]),
                 hovertemplate=hovertemplate,
                 name=f"{team} {kind}",

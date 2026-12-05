@@ -5,6 +5,7 @@ from dashboard.utils.chart_builders import build_game_shot_map
 from dashboard.utils.data_prep import orient_shots_full_rink
 from dashboard.utils.db import get_game_periods, get_game_shots
 from dashboard.utils.styling import hex_to_rgb
+from dashboard.utils.video import get_video_url
 
 
 def period_label(period, game_type):
@@ -71,6 +72,59 @@ def box_score_html(game):
     )
 
 
+def render_goal_highlights(shots, clip_key):
+    st.markdown(
+        "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:0;'>Goal Highlights</div></div>",
+        unsafe_allow_html=True,
+    )
+
+    goals = shots[shots["event_type"] == "goal"]
+    labels = {
+        f"P{g.period} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name or 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
+        for g in goals.itertuples()
+    }
+    radio_key = f"{clip_key}_radio"
+
+    def on_goal_pick():
+        st.session_state[clip_key] = labels.get(st.session_state[radio_key])
+
+    clip_url = st.session_state.get(clip_key)
+    if clip_url:
+        with st.spinner("Loading clip..."):
+            video_url = get_video_url(clip_url)
+        if video_url:
+            st.video(video_url)
+        else:
+            st.markdown(f"""
+<div style="position:relative; padding-bottom:56.25%; height:0; border-radius:8px; overflow:hidden;">
+  <iframe src="{clip_url}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;" allowfullscreen></iframe>
+</div>
+""", unsafe_allow_html=True)
+    else:
+        st.markdown("""
+<div style="
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: 32px 16px; border-radius:8px;
+    background:rgba(255,255,255,0.03); border:1px dashed rgba(255,255,255,0.12);
+    color:rgba(255,255,255,0.3); font-size:13px; text-align:center; gap:8px;
+">
+  <div style="font-size:28px;">▶</div>
+  <div>Click a goal on the shot map or pick one below</div>
+</div>
+""", unsafe_allow_html=True)
+
+    if labels:
+        st.radio(
+            "Goals", list(labels),
+            key=radio_key,
+            index=None,
+            label_visibility="collapsed",
+            on_change=on_goal_pick,
+        )
+    else:
+        st.caption("No goals in this game.")
+
+
 def render_game(game):
     away, home = game["away_team"], game["home_team"]
     away_won = game["away_goals"] > game["home_goals"]
@@ -127,15 +181,36 @@ def render_game(game):
     team_colors = {away: away_color, home: home_color}
 
     st.markdown("<div style='margin-top:20px'></div>", unsafe_allow_html=True)
-    st.markdown(
-        "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:6px;'>Shot Map</div>"
-        "<div style='display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,0.5);'>"
-        f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div></div>",
-        unsafe_allow_html=True,
-    )
-    st.plotly_chart(build_game_shot_map(shots, team_colors), width="stretch", key="game_shot_map")
-    st.markdown(
-        "<div style='font-size:11px; color:rgba(255,255,255,0.4);'>"
-        "★ Goal · ● Shot on goal or missed, sized by xG · ✕ Blocked</div>",
-        unsafe_allow_html=True,
-    )
+    map_col, video_col = st.columns([3, 2])
+    clip_key = f"game_clip_{game['game_id']}"
+
+    with map_col:
+        st.markdown(
+            "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:6px;'>Shot Map</div>"
+            "<div style='display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,0.5);'>"
+            f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div></div>",
+            unsafe_allow_html=True,
+        )
+        event = st.plotly_chart(
+            build_game_shot_map(shots, team_colors, height=300),
+            width="stretch",
+            on_select="rerun",
+            selection_mode="points",
+            key=f"game_shot_map_{game['game_id']}",
+        )
+        st.markdown(
+            "<div style='font-size:11px; color:rgba(255,255,255,0.4);'>"
+            "★ Goal · ● Shot on goal or missed, sized by xG · ✕ Blocked · click a goal to play it</div>",
+            unsafe_allow_html=True,
+        )
+
+        # Only a new click on the map changes the video, so a pick from the goal list isn't overwritten
+        points = event.selection.points if event else []
+        map_clip = points[-1]["customdata"][6] if points else ""
+        last_map_key = f"{clip_key}_last_map"
+        if map_clip and map_clip != st.session_state.get(last_map_key):
+            st.session_state[clip_key] = map_clip
+        st.session_state[last_map_key] = map_clip
+
+    with video_col:
+        render_goal_highlights(shots, clip_key)
