@@ -5,7 +5,67 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 import streamlit as st
 
+from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
 from dashboard.utils.db import get_available_seasons, get_game_dates, get_games_on_date
+
+st.markdown("""
+<style>
+  .block-container {
+    padding-top: 1rem !important;
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+    max-width: 100% !important;
+  }
+  .chart-card {
+    background: #141922;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    margin-bottom: 14px;
+    font-weight: 650;
+    color: rgba(255,255,255,0.88);
+  }
+  .section-header::before {
+    content: "";
+    width: 3px;
+    height: 14px;
+    border-radius: 1px;
+    background: #C8102E;
+  }
+  .game-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 20px minmax(0,1fr) 48px 44px 44px 56px 36px;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 13px;
+  }
+  .game-row--header {
+    padding: 0 0 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.5);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .game-team { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .game-team img { width: 24px; height: 24px; object-fit: contain; }
+  .game-num { font-family: monospace; font-size: 12px; text-align: right; }
+  .game-tag {
+    font-size: 10px; font-weight: 700; text-align: center;
+    color: rgba(255,200,50,0.9); border: 1px solid rgba(255,200,50,0.4);
+    background: rgba(255,200,50,0.12); border-radius: 4px; padding: 1px 0;
+  }
+</style>
+""", unsafe_allow_html=True)
 
 seasons = get_available_seasons()
 season_labels = {s: f"{str(s)[:4]}-{str(s)[4:]}" for s in seasons}
@@ -31,19 +91,48 @@ if games.empty:
     st.info("No games on this date. Pick another day in the sidebar.")
     st.stop()
 
-games["Final"] = games["last_period_type"].map({"REG": "", "OT": "OT", "SO": "SO"})
-games["Score"] = games["away_goals"].astype(str) + "–" + games["home_goals"].astype(str)
+def team_cell(team, won):
+    weight = 700 if won else 400
+    color = "#FAFAFA" if won else "rgba(255,255,255,0.6)"
+    return (
+        f"<div class='game-team' style='font-weight:{weight}; color:{color};'>"
+        f"<img src='{team_logo_url(team)}' alt=''>{TEAM_NAMES.get(team, team)}</div>"
+    )
 
-st.dataframe(
-    games[["away_team", "home_team", "Score", "Final", "away_xg", "home_xg", "away_sog", "home_sog"]],
-    column_config={
-        "away_team": "Away",
-        "home_team": "Home",
-        "away_xg": st.column_config.NumberColumn("Away xG", format="%.2f"),
-        "home_xg": st.column_config.NumberColumn("Home xG", format="%.2f"),
-        "away_sog": "Away SOG",
-        "home_sog": "Home SOG",
-    },
-    hide_index=True,
-    width="stretch",
+def xg_cell(team, xg, other_xg):
+    color = TEAM_COLORS.get(team, DEFAULT_COLORS)[0] if xg >= other_xg else "rgba(255,255,255,0.45)"
+    return f"<div class='game-num' style='color:{color}; font-weight:700;'>{xg:.2f}</div>"
+
+rows_html = ""
+for game in games.itertuples():
+    away_won = game.away_goals > game.home_goals
+    tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
+    rows_html += (
+        "<div class='game-row'>"
+        + team_cell(game.away_team, away_won)
+        + "<div style='color:rgba(255,255,255,0.45); text-align:center;'>at</div>"
+        + team_cell(game.home_team, not away_won)
+        + f"<div class='game-num' style='color:rgba(255,255,255,0.75);'>{game.away_goals}–{game.home_goals}</div>"
+        + xg_cell(game.away_team, game.away_xg, game.home_xg)
+        + xg_cell(game.home_team, game.home_xg, game.away_xg)
+        + f"<div class='game-num' style='color:rgba(255,255,255,0.45);'>{game.away_sog}–{game.home_sog}</div>"
+        + (f"<div class='game-tag'>{tag}</div>" if tag else "<div></div>")
+        + "</div>"
+    )
+
+header_html = (
+    "<div class='game-row game-row--header'>"
+    "<div>Away</div><div></div><div>Home</div>"
+    "<div style='text-align:right;'>Final</div>"
+    "<div style='text-align:right;'>xG A</div><div style='text-align:right;'>xG H</div>"
+    "<div style='text-align:right;'>SOG</div><div></div>"
+    "</div>"
+)
+
+st.markdown(
+    "<div class='chart-card'><div class='section-header'>Final Scores</div>"
+    + header_html
+    + rows_html
+    + "</div>",
+    unsafe_allow_html=True,
 )

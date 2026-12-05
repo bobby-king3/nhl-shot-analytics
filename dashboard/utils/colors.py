@@ -39,3 +39,6 @@ COUNTRY_FLAGS = {
     "AUT": "🇦🇹", "SUI": "🇨🇭", "LVA": "🇱🇻", "BLR": "🇧🇾",
     "DNK": "🇩🇰", "NOR": "🇳🇴", "FRA": "🇫🇷", "CHE": "🇨🇭",
 }
+
+def team_logo_url(team_abbrev):
+    return f"https://assets.nhle.com/logos/nhl/svg/{team_abbrev}_light.svg"
