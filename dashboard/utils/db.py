@@ -342,15 +342,16 @@ def get_team_roster(team_abbrev: str, season: int):
 
 
 @st.cache_data(ttl=3600)
-def get_game_dates(season: int):
+def get_games_per_date(season: int):
     with connect() as conn:
         rows = conn.execute("""
-            select distinct game_date
+            select game_date, count(distinct game_id) as games
             from main.mart_team_games
             where season = ?
+            group by game_date
             order by game_date
         """, [season]).fetchall()
-    return [r[0] for r in rows]
+    return {game_date: games for game_date, games in rows}
 
 
 @st.cache_data(ttl=3600)

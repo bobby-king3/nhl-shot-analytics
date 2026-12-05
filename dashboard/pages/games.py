@@ -3,10 +3,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from datetime import date, timedelta
+
 import streamlit as st
 
 from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
-from dashboard.utils.db import get_available_seasons, get_game_dates, get_games_on_date
+from dashboard.utils.db import get_available_seasons, get_games_per_date, get_games_on_date
 
 st.markdown("""
 <style>
@@ -70,21 +72,67 @@ st.markdown("""
 seasons = get_available_seasons()
 season_labels = {s: f"{str(s)[:4]}-{str(s)[4:]}" for s in seasons}
 
+url_season = None
+try:
+    url_season = int(st.query_params.get("season", ""))
+except (ValueError, TypeError):
+    pass
+
+url_date = None
+try:
+    url_date = date.fromisoformat(st.query_params.get("date", ""))
+except (ValueError, TypeError):
+    pass
+
 selected_season = st.sidebar.selectbox(
     "Season", options=seasons, format_func=lambda s: season_labels[s],
+    index=seasons.index(url_season) if url_season in seasons else 0,
     key="g_season",
 )
 
-game_dates = get_game_dates(selected_season)
+games_per_date = get_games_per_date(selected_season)
+game_dates = list(games_per_date)
+
+date_key = f"g_date_{selected_season}"
+if date_key not in st.session_state:
+    st.session_state[date_key] = url_date if url_date in games_per_date else game_dates[-1]
+
 selected_date = st.sidebar.date_input(
     "Date",
-    value=game_dates[-1],
     min_value=game_dates[0],
     max_value=game_dates[-1],
-    key=f"g_date_{selected_season}",
+    key=date_key,
 )
 
+st.query_params["season"] = str(selected_season)
+st.query_params["date"] = selected_date.isoformat()
+
+# Day buttons for the week (Mon-Sun) around the selected date, only days with games
+week_start = selected_date - timedelta(days=selected_date.weekday())
+week_days = [
+    week_start + timedelta(days=i) for i in range(7)
+    if week_start + timedelta(days=i) in games_per_date
+]
+
+day_key = f"g_day_{selected_date}"
+
+def on_day_pick():
+    picked = st.session_state[day_key]
+    if picked:
+        st.session_state[date_key] = picked
+
 st.header(f"{selected_date:%A, %B} {selected_date.day}")
+
+if week_days:
+    st.pills(
+        "Day",
+        options=week_days,
+        default=selected_date if selected_date in week_days else None,
+        format_func=lambda d: f"{d:%a %b} {d.day} ({games_per_date[d]})",
+        key=day_key,
+        on_change=on_day_pick,
+        label_visibility="collapsed",
+    )
 
 games = get_games_on_date(selected_date)
 if games.empty:
