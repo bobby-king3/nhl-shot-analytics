@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from sportypy.surfaces.hockey import NHLRink
 
-# x and y limits in feet for each view; "offense" is the half rink the Players page uses
+# Rink limits in feet
 RINK_RANGES = {
     "offense": ((24.0, 103.0), (-43.5, 43.5)),
     "full": ((-101.0, 101.0), (-43.5, 43.5)),
