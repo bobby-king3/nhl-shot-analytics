@@ -377,3 +377,49 @@ def get_games_on_date(game_date):
                 and home.game_date = ?
             order by home.game_id
         """, [game_date]).df()
+
+
+@st.cache_data(ttl=3600)
+def get_game(game_id: int):
+    with connect() as conn:
+        cursor = conn.execute("""
+            select
+                home.game_id,
+                home.season,
+                home.game_type,
+                home.game_date,
+                away.team_abbrev as away_team,
+                home.team_abbrev as home_team,
+                away.gf as away_goals,
+                home.gf as home_goals,
+                home.last_period_type
+            from main.mart_team_games as home
+            join main.mart_team_games as away
+                on away.game_id = home.game_id
+                and not away.is_home
+            where home.is_home
+                and home.game_id = ?
+        """, [game_id])
+        row = cursor.fetchone()
+        columns = [c[0] for c in cursor.description]
+    return None if row is None else dict(zip(columns, row))
+
+
+@st.cache_data(ttl=3600)
+def get_game_periods(game_id: int):
+    # Goals and unblocked xG per team per period; shootout attempts excluded
+    with connect() as conn:
+        return conn.execute("""
+            select
+                t.team_abbrev,
+                s.period,
+                count(*) filter (where s.event_type = 'goal') as goals,
+                coalesce(sum(s.x_goal) filter (where s.event_type <> 'blocked-shot'), 0) as xg
+            from main.mart_shot_events as s
+            join main.mart_team_games as t
+                on t.game_id = s.game_id
+                and t.team_id = s.team_id
+            where s.game_id = ?
+                and not (t.game_type = 2 and s.period = 5)
+            group by t.team_abbrev, s.period
+        """, [game_id]).df()

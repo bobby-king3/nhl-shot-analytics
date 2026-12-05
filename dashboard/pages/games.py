@@ -7,8 +7,9 @@ from datetime import date, timedelta
 
 import streamlit as st
 
+from dashboard.components.game_view import render_game
 from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
-from dashboard.utils.db import get_available_seasons, get_games_per_date, get_games_on_date
+from dashboard.utils.db import get_available_seasons, get_games_per_date, get_games_on_date, get_game
 
 st.markdown("""
 <style>
@@ -50,6 +51,8 @@ st.markdown("""
     border-bottom: 1px solid rgba(255,255,255,0.05);
     font-size: 13px;
   }
+  a.game-row { color: inherit; text-decoration: none; }
+  a.game-row:hover { background: rgba(255,255,255,0.03); }
   .game-row--header {
     padding: 0 0 6px;
     border-bottom: 1px solid rgba(255,255,255,0.1);
@@ -107,6 +110,15 @@ selected_date = st.sidebar.date_input(
 st.query_params["season"] = str(selected_season)
 st.query_params["date"] = selected_date.isoformat()
 
+# A game link adds ?game=<id>; show that game unless the sidebar date has moved off it
+url_game = st.query_params.get("game", "")
+if url_game:
+    game = get_game(int(url_game)) if url_game.isdigit() else None
+    if game is not None and game["game_date"] == selected_date:
+        render_game(game)
+        st.stop()
+    del st.query_params["game"]
+
 # Day buttons for the week (Mon-Sun) around the selected date, only days with games
 week_start = selected_date - timedelta(days=selected_date.weekday())
 week_days = [
@@ -156,7 +168,7 @@ for game in games.itertuples():
     away_won = game.away_goals > game.home_goals
     tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
     rows_html += (
-        "<div class='game-row'>"
+        f"<a class='game-row' href='?season={selected_season}&date={selected_date}&game={game.game_id}' target='_self'>"
         + team_cell(game.away_team, away_won)
         + "<div style='color:rgba(255,255,255,0.45); text-align:center;'>at</div>"
         + team_cell(game.home_team, not away_won)
@@ -165,7 +177,7 @@ for game in games.itertuples():
         + xg_cell(game.home_team, game.home_xg, game.away_xg)
         + f"<div class='game-num' style='color:rgba(255,255,255,0.45);'>{game.away_sog}–{game.home_sog}</div>"
         + (f"<div class='game-tag'>{tag}</div>" if tag else "<div></div>")
-        + "</div>"
+        + "</a>"
     )
 
 header_html = (
