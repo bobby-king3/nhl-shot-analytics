@@ -16,15 +16,18 @@ RINK_RANGES = {
 @st.cache_data(show_spinner=False)
 def _get_rink_image(display_range="offense"):
     (x_min, x_max), (y_min, y_max) = RINK_RANGES[display_range]
-    fig, ax = plt.subplots(figsize=(12, 8), facecolor="white")
-    plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    # Size the figure to the rink window so the image keeps true proportions
+    fig = plt.figure(figsize=(12, 12 * (y_max - y_min) / (x_max - x_min)))
+    ax = fig.add_axes([0, 0, 1, 1])
     ax.set_axis_off()
 
     rink = NHLRink()
     rink.draw(ax=ax, display_range=display_range, xlim=(x_min, x_max), ylim=(y_min, y_max))
+    ax.set_xlim(x_min, x_max)
+    ax.set_ylim(y_min, y_max)
 
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=150, facecolor="white", bbox_inches="tight", pad_inches=0)
+    fig.savefig(buf, format="png", dpi=150, transparent=True)
     plt.close(fig)
     buf.seek(0)
 
@@ -49,8 +52,8 @@ def make_rink_figure(height=460, display_range="offense"):
     fig.update_yaxes(range=[y_min, y_max], showgrid=False, zeroline=False, showticklabels=False, fixedrange=True,
                      scaleanchor="x", scaleratio=1)
     fig.update_layout(
-        plot_bgcolor="white",
-        paper_bgcolor="#0A0E1A",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         margin=dict(l=0, r=0, t=0, b=0),
         height=height,
         dragmode=False,
