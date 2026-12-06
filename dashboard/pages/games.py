@@ -8,7 +8,7 @@ from datetime import date
 import streamlit as st
 
 from dashboard.components.game_view import render_game
-from dashboard.utils.colors import TEAM_NAMES, matchup_colors, team_logo_url
+from dashboard.utils.colors import TEAM_NAMES, team_logo_url
 from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
 
 st.markdown("""
@@ -59,21 +59,17 @@ st.markdown("""
     text-decoration: none;
   }
   a.game-tile:hover { border-color: rgba(255,255,255,0.25); }
-  .game-status { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: rgba(255,255,255,0.45); }
-  .game-team { display: flex; align-items: center; gap: 10px; font-size: 15px; }
-  .game-team img { width: 28px; height: 28px; object-fit: contain; }
-  .game-team-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .game-score { font-size: 22px; font-weight: 700; }
-  .game-stats {
+  .game-line {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 8px;
+    grid-template-columns: 28px minmax(0,1fr) 40px 32px 28px;
+    gap: 10px;
     align-items: center;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255,255,255,0.07);
-    font-family: monospace;
-    font-size: 12px;
   }
+  .game-line img { width: 28px; height: 28px; object-fit: contain; }
+  .game-status { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .game-team-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .game-stat { font-family: monospace; font-size: 12px; text-align: right; }
+  .game-score { font-size: 22px; font-weight: 700; text-align: right; }
   .game-tag {
     font-size: 10px; font-weight: 700; text-align: center; padding: 1px 6px;
     color: rgba(255,200,50,0.9); border: 1px solid rgba(255,200,50,0.4);
@@ -146,37 +142,33 @@ if games.empty:
     st.info("No games on this date. Pick another day in the sidebar.")
     st.stop()
 
-def team_line(team, goals, won):
+def team_line(team, goals, won, xg, sog, more_xg):
     color = "#FAFAFA" if won else "rgba(255,255,255,0.55)"
     weight = 700 if won else 400
+    xg_color = "#FAFAFA" if more_xg else "rgba(255,255,255,0.45)"
     return (
-        f"<div class='game-team' style='color:{color}; font-weight:{weight};'>"
+        f"<div class='game-line' style='color:{color}; font-weight:{weight};'>"
         f"<img src='{team_logo_url(team)}' alt=''>"
         f"<span class='game-team-name'>{TEAM_NAMES.get(team, team)}</span>"
+        f"<span class='game-stat' style='color:{xg_color};'>{xg:.2f}</span>"
+        f"<span class='game-stat' style='color:rgba(255,255,255,0.55);'>{sog}</span>"
         f"<span class='game-score'>{goals}</span></div>"
     )
 
 tiles_html = ""
 for game in games.itertuples():
     away_won = game.away_goals > game.home_goals
+    away_more_xg = game.away_xg >= game.home_xg
     tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
-    tag_html = f"<span class='game-tag'>{tag}</span>" if tag else ""
-    away_color, home_color = matchup_colors(game.away_team, game.home_team)
-    away_share = game.away_xg / (game.away_xg + game.home_xg) * 100 if game.away_xg + game.home_xg else 50
+    tag_html = f" <span class='game-tag'>{tag}</span>" if tag else ""
     tiles_html += (
         f"<a class='game-tile' href='?date={selected_date}&game={game.game_id}' target='_self'>"
-        f"<div class='game-status'><span>Final</span>{tag_html}</div>"
-        + team_line(game.away_team, game.away_goals, away_won)
-        + team_line(game.home_team, game.home_goals, not away_won)
-        + "<div class='game-stats'>"
-        f"<span style='color:{away_color}; font-weight:700;'>{game.away_xg:.2f}</span>"
-        "<div style='display:flex; height:6px; border-radius:3px; overflow:hidden;'>"
-        f"<div style='width:{away_share:.0f}%; background:{away_color};'></div>"
-        f"<div style='flex:1; background:{home_color};'></div></div>"
-        f"<span style='color:{home_color}; font-weight:700; text-align:right;'>{game.home_xg:.2f}</span>"
-        f"<span style='color:rgba(255,255,255,0.45);'>xG</span><span></span>"
-        f"<span style='color:rgba(255,255,255,0.45); text-align:right;'>{game.away_sog}–{game.home_sog} SOG</span>"
-        "</div></a>"
+        "<div class='game-line game-status'>"
+        f"<span style='grid-column: 1 / 3;'>Final{tag_html}</span>"
+        "<span class='game-stat'>xG</span><span class='game-stat'>SOG</span><span></span></div>"
+        + team_line(game.away_team, game.away_goals, away_won, game.away_xg, game.away_sog, away_more_xg)
+        + team_line(game.home_team, game.home_goals, not away_won, game.home_xg, game.home_sog, not away_more_xg)
+        + "</a>"
     )
 
 st.markdown(
