@@ -42,32 +42,42 @@ st.markdown("""
     border-radius: 1px;
     background: var(--team-primary, #C8102E);
   }
-  .game-row {
+  .game-grid {
     display: grid;
-    grid-template-columns: minmax(0,1fr) 20px minmax(0,1fr) 48px 44px 44px 56px 36px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 12px;
+  }
+  a.game-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    background: #141922;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+  a.game-tile:hover { border-color: rgba(255,255,255,0.25); }
+  .game-status { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: rgba(255,255,255,0.45); }
+  .game-team { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+  .game-team img { width: 28px; height: 28px; object-fit: contain; }
+  .game-team-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-score { font-size: 22px; font-weight: 700; }
+  .game-stats {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
     align-items: center;
-    padding: 9px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    font-size: 13px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    font-family: monospace;
+    font-size: 12px;
   }
-  a.game-row { color: inherit; text-decoration: none; }
-  a.game-row:hover { background: rgba(255,255,255,0.03); }
-  .game-row--header {
-    padding: 0 0 6px;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    color: rgba(255,255,255,0.5);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-  .game-team { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
-  .game-team img { width: 24px; height: 24px; object-fit: contain; }
-  .game-num { font-family: monospace; font-size: 12px; text-align: right; }
   .game-tag {
-    font-size: 10px; font-weight: 700; text-align: center;
+    font-size: 10px; font-weight: 700; text-align: center; padding: 1px 6px;
     color: rgba(255,200,50,0.9); border: 1px solid rgba(255,200,50,0.4);
-    background: rgba(255,200,50,0.12); border-radius: 4px; padding: 1px 0;
+    background: rgba(255,200,50,0.12); border-radius: 4px;
   }
 </style>
 """, unsafe_allow_html=True)
@@ -151,48 +161,42 @@ if games.empty:
     st.info("No games on this date. Pick another day in the sidebar.")
     st.stop()
 
-def team_cell(team, won):
+def team_line(team, goals, won):
+    color = "#FAFAFA" if won else "rgba(255,255,255,0.55)"
     weight = 700 if won else 400
-    color = "#FAFAFA" if won else "rgba(255,255,255,0.6)"
     return (
-        f"<div class='game-team' style='font-weight:{weight}; color:{color};'>"
-        f"<img src='{team_logo_url(team)}' alt=''>{TEAM_NAMES.get(team, team)}</div>"
+        f"<div class='game-team' style='color:{color}; font-weight:{weight};'>"
+        f"<img src='{team_logo_url(team)}' alt=''>"
+        f"<span class='game-team-name'>{TEAM_NAMES.get(team, team)}</span>"
+        f"<span class='game-score'>{goals}</span></div>"
     )
 
-def xg_cell(team, xg, other_xg):
-    color = TEAM_COLORS.get(team, DEFAULT_COLORS)[0] if xg >= other_xg else "rgba(255,255,255,0.45)"
-    return f"<div class='game-num' style='color:{color}; font-weight:700;'>{xg:.2f}</div>"
-
-rows_html = ""
+tiles_html = ""
 for game in games.itertuples():
     away_won = game.away_goals > game.home_goals
     tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
-    rows_html += (
-        f"<a class='game-row' href='?season={selected_season}&date={selected_date}&game={game.game_id}' target='_self'>"
-        + team_cell(game.away_team, away_won)
-        + "<div style='color:rgba(255,255,255,0.45); text-align:center;'>at</div>"
-        + team_cell(game.home_team, not away_won)
-        + f"<div class='game-num' style='color:rgba(255,255,255,0.75);'>{game.away_goals}–{game.home_goals}</div>"
-        + xg_cell(game.away_team, game.away_xg, game.home_xg)
-        + xg_cell(game.home_team, game.home_xg, game.away_xg)
-        + f"<div class='game-num' style='color:rgba(255,255,255,0.45);'>{game.away_sog}–{game.home_sog}</div>"
-        + (f"<div class='game-tag'>{tag}</div>" if tag else "<div></div>")
-        + "</a>"
+    tag_html = f"<span class='game-tag'>{tag}</span>" if tag else ""
+    away_color = TEAM_COLORS.get(game.away_team, DEFAULT_COLORS)[0]
+    home_color = TEAM_COLORS.get(game.home_team, DEFAULT_COLORS)[0]
+    away_share = game.away_xg / (game.away_xg + game.home_xg) * 100 if game.away_xg + game.home_xg else 50
+    tiles_html += (
+        f"<a class='game-tile' href='?season={selected_season}&date={selected_date}&game={game.game_id}' target='_self'>"
+        f"<div class='game-status'><span>Final</span>{tag_html}</div>"
+        + team_line(game.away_team, game.away_goals, away_won)
+        + team_line(game.home_team, game.home_goals, not away_won)
+        + "<div class='game-stats'>"
+        f"<span style='color:{away_color}; font-weight:700;'>{game.away_xg:.2f}</span>"
+        "<div style='display:flex; height:6px; border-radius:3px; overflow:hidden;'>"
+        f"<div style='width:{away_share:.0f}%; background:{away_color};'></div>"
+        f"<div style='flex:1; background:{home_color};'></div></div>"
+        f"<span style='color:{home_color}; font-weight:700; text-align:right;'>{game.home_xg:.2f}</span>"
+        f"<span style='color:rgba(255,255,255,0.45);'>xG</span><span></span>"
+        f"<span style='color:rgba(255,255,255,0.45); text-align:right;'>{game.away_sog}–{game.home_sog} SOG</span>"
+        "</div></a>"
     )
 
-header_html = (
-    "<div class='game-row game-row--header'>"
-    "<div>Away</div><div></div><div>Home</div>"
-    "<div style='text-align:right;'>Final</div>"
-    "<div style='text-align:right;'>xG A</div><div style='text-align:right;'>xG H</div>"
-    "<div style='text-align:right;'>SOG</div><div></div>"
-    "</div>"
-)
-
 st.markdown(
-    "<div class='chart-card'><div class='section-header'>Final Scores</div>"
-    + header_html
-    + rows_html
-    + "</div>",
+    "<div class='section-header'>Final Scores</div>"
+    f"<div class='game-grid'>{tiles_html}</div>",
     unsafe_allow_html=True,
 )
