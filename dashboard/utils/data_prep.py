@@ -89,3 +89,11 @@ def orient_shots_full_rink(shots_df):
     flip = shoots_right != shots["is_home"]
     shots.loc[flip, ["x_coord", "y_coord"]] *= -1
     return shots
+
+def cumulative_xg(shots_df):
+    # Running xG per team by game minute; blocked shots carry no xG
+    unblocked = shots_df[shots_df["event_type"] != "blocked-shot"].copy()
+    unblocked["minute"] = ((unblocked["period"] - 1) * 1200 + unblocked["seconds_in_period"]) / 60
+    unblocked = unblocked.sort_values("minute")
+    unblocked["cum_xg"] = unblocked["x_goal"].fillna(0).groupby(unblocked["team_abbrev"]).cumsum()
+    return unblocked

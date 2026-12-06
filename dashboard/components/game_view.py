@@ -1,8 +1,8 @@
 import streamlit as st
 
 from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
-from dashboard.utils.chart_builders import build_game_shot_map
-from dashboard.utils.data_prep import orient_shots_full_rink
+from dashboard.utils.chart_builders import build_game_shot_map, build_cumulative_xg_chart
+from dashboard.utils.data_prep import orient_shots_full_rink, cumulative_xg
 from dashboard.utils.db import get_game_periods, get_game_shots
 from dashboard.utils.styling import hex_to_rgb
 from dashboard.utils.video import get_video_url
@@ -214,3 +214,14 @@ def render_game(game):
 
     with video_col:
         render_goal_highlights(shots, clip_key)
+
+    st.markdown(
+        "<div class='chart-card' style='padding:12px 16px; margin-top:20px;'>"
+        "<div class='section-header' style='margin-bottom:0;'>Cumulative xG · All situations</div></div>",
+        unsafe_allow_html=True,
+    )
+    st.plotly_chart(
+        build_cumulative_xg_chart(cumulative_xg(shots), team_colors),
+        width="stretch",
+        key=f"game_xg_chart_{game['game_id']}",
+    )

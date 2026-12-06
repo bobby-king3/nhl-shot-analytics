@@ -435,6 +435,7 @@ def get_game_shots(game_id: int):
                 t.is_home,
                 s.period,
                 s.time_in_period,
+                s.seconds_in_period,
                 s.event_type,
                 s.x_coord,
                 s.y_coord,
