@@ -245,9 +245,7 @@ def render_game(game):
 
     with map_col, st.container(key="game-card-map"):
         st.markdown(
-            "<div class='section-header' style='margin-bottom:6px;'>Shot Map</div>"
-            "<div style='display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,0.5);'>"
-            f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div>",
+            "<div class='section-header' style='margin-bottom:6px;'>Shot Map</div>",
             unsafe_allow_html=True,
         )
         period_labels = {
@@ -270,12 +268,13 @@ def render_game(game):
             key=f"game_shot_map_{game['game_id']}",
         )
         st.markdown(
-            "<div style='font-size:11px; color:rgba(255,255,255,0.4);'>"
-            "★ Goal · ● Shot on goal or missed, sized by xG · ✕ Blocked · click a goal to play it</div>",
+            "<div style='display:flex; justify-content:space-between; gap:12px; font-size:11px; color:rgba(255,255,255,0.4);'>"
+            f"<span style='font-size:12px; color:rgba(255,255,255,0.6); white-space:nowrap;'>‹ {away} attacking</span>"
+            "<span style='text-align:center;'>★ Goal · ● Shot, sized by xG · ✕ Blocked · click a goal to watch · double-click to reset</span>"
+            f"<span style='font-size:12px; color:rgba(255,255,255,0.6); white-space:nowrap;'>{home} attacking ›</span></div>",
             unsafe_allow_html=True,
         )
 
-        # Only a new click on the map changes the video, so a pick from the goal list isn't overwritten
         points = event.selection.points if event else []
         map_clip = points[-1]["customdata"][6] if points else ""
         last_map_key = f"{clip_key}_last_map"
