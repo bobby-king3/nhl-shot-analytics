@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from datetime import date, timedelta
+from datetime import date
 
 import streamlit as st
 
@@ -115,31 +115,30 @@ if url_game:
         st.stop()
     del st.query_params["game"]
 
-# Day buttons for the week (Mon-Sun) around the selected date, only days with games
-week_start = selected_date - timedelta(days=selected_date.weekday())
-week_days = [
-    week_start + timedelta(days=i) for i in range(7)
-    if week_start + timedelta(days=i) in games_per_date
-]
+# Previous / next buttons jump to the nearest days that have games
+earlier_days = [d for d in game_dates if d < selected_date]
+later_days = [d for d in game_dates if d > selected_date]
+prev_day = earlier_days[-1] if earlier_days else None
+next_day = later_days[0] if later_days else None
 
-day_key = f"g_day_{selected_date}"
+def go_to_day(day):
+    st.session_state[date_key] = day
 
-def on_day_pick():
-    picked = st.session_state[day_key]
-    if picked:
-        st.session_state[date_key] = picked
-
-st.header(f"{selected_date:%A, %B} {selected_date.day}")
-
-if week_days:
-    st.pills(
-        "Day",
-        options=week_days,
-        default=selected_date if selected_date in week_days else None,
-        format_func=lambda d: f"{d:%a %b} {d.day} ({games_per_date[d]})",
-        key=day_key,
-        on_change=on_day_pick,
-        label_visibility="collapsed",
+prev_col, title_col, next_col = st.columns([1, 3, 1], vertical_alignment="center")
+with prev_col:
+    st.button(
+        f"‹ {prev_day:%a, %b} {prev_day.day}" if prev_day else "‹",
+        on_click=go_to_day, args=(prev_day,), disabled=prev_day is None, width="stretch", key="g_prev",
+    )
+with title_col:
+    st.markdown(
+        f"<h2 style='text-align:center; margin:0;'>{selected_date:%A, %B} {selected_date.day}</h2>",
+        unsafe_allow_html=True,
+    )
+with next_col:
+    st.button(
+        f"{next_day:%a, %b} {next_day.day} ›" if next_day else "›",
+        on_click=go_to_day, args=(next_day,), disabled=next_day is None, width="stretch", key="g_next",
     )
 
 games = get_games_on_date(selected_date)
