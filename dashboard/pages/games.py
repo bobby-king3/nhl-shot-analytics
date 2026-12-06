@@ -9,7 +9,7 @@ import streamlit as st
 
 from dashboard.components.game_view import render_game
 from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
-from dashboard.utils.db import get_available_seasons, get_games_per_date, get_games_on_date, get_game
+from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
 
 st.markdown("""
 <style>
@@ -82,31 +82,17 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-seasons = get_available_seasons()
-season_labels = {s: f"{str(s)[:4]}-{str(s)[4:]}" for s in seasons}
-
-url_season = None
-try:
-    url_season = int(st.query_params.get("season", ""))
-except (ValueError, TypeError):
-    pass
-
 url_date = None
 try:
     url_date = date.fromisoformat(st.query_params.get("date", ""))
 except (ValueError, TypeError):
     pass
 
-selected_season = st.sidebar.selectbox(
-    "Season", options=seasons, format_func=lambda s: season_labels[s],
-    index=seasons.index(url_season) if url_season in seasons else 0,
-    key="g_season",
-)
-
-games_per_date = get_games_per_date(selected_season)
+# Every game day across all seasons; the date decides the season
+games_per_date = get_games_per_date()
 game_dates = list(games_per_date)
 
-date_key = f"g_date_{selected_season}"
+date_key = "g_date"
 if date_key not in st.session_state:
     st.session_state[date_key] = url_date if url_date in games_per_date else game_dates[-1]
 
@@ -117,7 +103,7 @@ selected_date = st.sidebar.date_input(
     key=date_key,
 )
 
-st.query_params["season"] = str(selected_season)
+st.query_params.pop("season", None)
 st.query_params["date"] = selected_date.isoformat()
 
 # A game link adds ?game=<id>; show that game unless the sidebar date has moved off it
@@ -180,7 +166,7 @@ for game in games.itertuples():
     home_color = TEAM_COLORS.get(game.home_team, DEFAULT_COLORS)[0]
     away_share = game.away_xg / (game.away_xg + game.home_xg) * 100 if game.away_xg + game.home_xg else 50
     tiles_html += (
-        f"<a class='game-tile' href='?season={selected_season}&date={selected_date}&game={game.game_id}' target='_self'>"
+        f"<a class='game-tile' href='?date={selected_date}&game={game.game_id}' target='_self'>"
         f"<div class='game-status'><span>Final</span>{tag_html}</div>"
         + team_line(game.away_team, game.away_goals, away_won)
         + team_line(game.home_team, game.home_goals, not away_won)

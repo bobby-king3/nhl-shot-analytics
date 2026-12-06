@@ -213,7 +213,7 @@ def render_game(game):
 </style>
 """, unsafe_allow_html=True)
 
-    back_href = f"?season={game['season']}&date={game_date:%Y-%m-%d}"
+    back_href = f"?date={game_date:%Y-%m-%d}"
     st.markdown(
         f"<a href='{back_href}' target='_self' style='font-size:13px; color:rgba(255,255,255,0.55); text-decoration:none;'>"
         f"‹ All games on {game_date:%b} {game_date.day}</a>",
