@@ -28,7 +28,15 @@ def connect() -> duckdb.DuckDBPyConnection:
     if token:
         os.environ.setdefault("motherduck_token", token)
         return duckdb.connect("md:nhl", read_only=True)
+
+    if os.environ.get("MOTHERDUCK_SSO") == "1":
+        return _sso_connection().cursor()
     return duckdb.connect(LOCAL_DB, read_only=True)
+
+
+@st.cache_resource
+def _sso_connection():
+    return duckdb.connect("md:nhl", read_only=True)
 
 @st.cache_data(ttl=3600)
 def get_last_successful_refresh():
