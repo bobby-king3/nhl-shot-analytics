@@ -175,12 +175,11 @@ def render_game(game):
     border-radius: 8px;
     padding: 14px 16px;
   }
-  .box-score { border-collapse: collapse; width: auto; margin: 0; font-size: 14px; }
+  .box-score { border-collapse: collapse; width: auto; margin: 0 !important; font-size: 14px; }
   .box-score .box-gap { border-left: 1px solid rgba(255,255,255,0.1) !important; padding-left: 18px; }
   .box-score th, .box-score td { padding: 4px 10px; text-align: center; border: 0; }
   .box-score thead th {
-    font-size: 10px; font-weight: 400; text-transform: uppercase;
-    letter-spacing: 1px; color: rgba(255,255,255,0.5);
+    font-size: 11px; font-weight: 400; letter-spacing: 0.3px; color: rgba(255,255,255,0.5);
   }
   .box-score td { font-family: monospace; }
   .shooter-row {
@@ -223,7 +222,7 @@ def render_game(game):
         return f"<div style='font-size:56px; font-weight:700; line-height:1; color:{color};'>{goals}</div>"
 
     st.markdown(f"""
-<div class="chart-card" style="margin-top:8px; padding:22px 24px 18px;">
+<div class="chart-card" style="margin-top:8px; padding:20px 24px;">
   <div style="display:grid; grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr); gap:28px; align-items:center;">
     {team_block(away, "away")}
     {score_html(game["away_goals"], away_won)}
@@ -234,7 +233,7 @@ def render_game(game):
     {score_html(game["home_goals"], not away_won)}
     {team_block(home, "home")}
   </div>
-  <div style="display:flex; justify-content:center; margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.07);">
+  <div style="display:flex; justify-content:center; margin-top:18px;">
     {box_score_html(game, xg, sog)}
   </div>
 </div>
