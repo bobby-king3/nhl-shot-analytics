@@ -40,7 +40,7 @@ st.markdown("""
     width: 3px;
     height: 14px;
     border-radius: 1px;
-    background: #C8102E;
+    background: var(--team-primary, #C8102E);
   }
   .game-row {
     display: grid;

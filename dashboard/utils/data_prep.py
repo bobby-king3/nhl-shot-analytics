@@ -97,3 +97,17 @@ def cumulative_xg(shots_df):
     unblocked = unblocked.sort_values("minute")
     unblocked["cum_xg"] = unblocked["x_goal"].fillna(0).groupby(unblocked["team_abbrev"]).cumsum()
     return unblocked
+
+def shooter_summary(shots_df):
+    shots = shots_df.assign(
+        on_goal=shots_df["event_type"].isin(["shot-on-goal", "goal"]),
+        goal=shots_df["event_type"] == "goal",
+        # Blocked shots don't count toward xG
+        xg=shots_df["x_goal"].fillna(0).where(shots_df["event_type"] != "blocked-shot", 0),
+    )
+    return (
+        shots.groupby(["team_abbrev", "shooter_id", "shooter_name", "position"], dropna=False)
+        .agg(attempts=("event_type", "size"), on_goal=("on_goal", "sum"), goals=("goal", "sum"), xg=("xg", "sum"))
+        .reset_index()
+        .sort_values(["xg", "attempts"], ascending=False)
+    )

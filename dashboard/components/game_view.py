@@ -2,8 +2,8 @@ import streamlit as st
 
 from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
 from dashboard.utils.chart_builders import build_game_shot_map, build_cumulative_xg_chart
-from dashboard.utils.data_prep import orient_shots_full_rink, cumulative_xg
-from dashboard.utils.db import get_game_periods, get_game_shots
+from dashboard.utils.data_prep import orient_shots_full_rink, cumulative_xg, shooter_summary
+from dashboard.utils.db import get_all_players, get_game_periods, get_game_shots
 from dashboard.utils.styling import hex_to_rgb
 from dashboard.utils.video import get_video_url
 
@@ -125,6 +125,42 @@ def render_goal_highlights(shots, clip_key):
         st.caption("No goals in this game.")
 
 
+def shooter_table_html(team, team_shooters, color, season, linkable_ids, max_xg):
+    rows = ""
+    for row in team_shooters.itertuples():
+        name = row.shooter_name or "Unknown"
+        if row.shooter_id in linkable_ids:
+            name = (
+                f"<a href='player_card?player={int(row.shooter_id)}&season={season}' target='_self' "
+                f"style='color:rgba(255,255,255,0.85); text-decoration:underline; text-underline-offset:3px; "
+                f"text-decoration-color:rgba(255,255,255,0.25);'>{name}</a>"
+            )
+        bar_width = row.xg / max_xg * 100 if max_xg else 0
+        goals_style = "font-weight:800; color:#FAFAFA;" if row.goals else "color:rgba(255,255,255,0.35);"
+        rows += (
+            "<div class='shooter-row'>"
+            f"<div style='min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;'>{name} "
+            f"<span style='font-size:10px; color:rgba(255,255,255,0.45);'>{row.position or ''}</span></div>"
+            f"<div class='game-num'>{row.attempts}</div>"
+            f"<div class='game-num'>{row.on_goal}</div>"
+            f"<div class='game-num' style='{goals_style}'>{row.goals}</div>"
+            f"<div style='height:5px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;'>"
+            f"<div style='width:{bar_width:.0f}%; height:100%; background:{color};'></div></div>"
+            f"<div class='game-num' style='font-weight:700;'>{row.xg:.2f}</div>"
+            "</div>"
+        )
+    header = (
+        "<div class='shooter-row game-row--header'>"
+        "<div style='text-align:left;'>Player</div><div style='text-align:right;'>Att</div>"
+        "<div style='text-align:right;'>SOG</div><div style='text-align:right;'>G</div>"
+        "<div></div><div style='text-align:right;'>xG</div></div>"
+    )
+    return (
+        f"<div class='chart-card'><div class='section-header' style='--team-primary:{color};'>"
+        f"{TEAM_NAMES.get(team, team)} Shooters</div>{header}{rows}</div>"
+    )
+
+
 def render_game(game):
     away, home = game["away_team"], game["home_team"]
     away_won = game["away_goals"] > game["home_goals"]
@@ -145,6 +181,15 @@ def render_game(game):
   }
   .box-score td { font-family: monospace; }
   .box-xg { font-size: 11px; color: rgba(255,255,255,0.4); margin-left: 4px; }
+  .shooter-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 36px 36px 28px 64px 40px;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 13px;
+  }
 </style>
 """, unsafe_allow_html=True)
 
@@ -225,3 +270,18 @@ def render_game(game):
         width="stretch",
         key=f"game_xg_chart_{game['game_id']}",
     )
+
+    shooters = shooter_summary(shots)
+    linkable_ids = set(get_all_players(int(game["season"]))["player_id"])
+    max_xg = shooters["xg"].max() if not shooters.empty else 0
+    st.markdown("<div style='margin-top:20px'></div>", unsafe_allow_html=True)
+    for column, team in zip(st.columns(2), [away, home]):
+        with column:
+            st.markdown(
+                shooter_table_html(
+                    team, shooters[shooters["team_abbrev"] == team], team_colors[team],
+                    game["season"], linkable_ids, max_xg,
+                ),
+                unsafe_allow_html=True,
+            )
+    st.caption("Att counts every shot attempt, including blocked shots. xG counts unblocked attempts only.")

@@ -444,7 +444,9 @@ def get_game_shots(game_id: int):
                 s.x_goal,
                 s.strength,
                 s.highlight_clip_url,
-                shooter.full_name as shooter_name
+                s.shooter_id,
+                shooter.full_name as shooter_name,
+                shooter.position
             from main.mart_shot_events as s
             join main.mart_team_games as t
                 on t.game_id = s.game_id
