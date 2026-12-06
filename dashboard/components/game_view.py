@@ -1,6 +1,6 @@
 import streamlit as st
 
-from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
+from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, matchup_colors, team_logo_url
 from dashboard.utils.chart_builders import build_game_shot_map, build_cumulative_xg_chart
 from dashboard.utils.data_prep import orient_shots_full_rink, cumulative_xg, shooter_summary
 from dashboard.utils.db import get_all_players, get_game_periods, get_game_shots
@@ -179,8 +179,7 @@ def render_game(game):
     away_won = game["away_goals"] > game["home_goals"]
     game_date = game["game_date"]
     status = {"OT": "Final/OT", "SO": "Final/SO"}.get(game["last_period_type"], "Final")
-    away_color = TEAM_COLORS.get(away, DEFAULT_COLORS)[0]
-    home_color = TEAM_COLORS.get(home, DEFAULT_COLORS)[0]
+    away_color, home_color = matchup_colors(away, home)
     ar, ag, ab = hex_to_rgb(away_color)
     hr, hg, hb = hex_to_rgb(home_color)
 

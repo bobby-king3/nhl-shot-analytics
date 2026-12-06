@@ -1,3 +1,5 @@
+from dashboard.utils.styling import hex_to_rgb
+
 TEAM_COLORS = {
     "ANA": ("#FC4C02", "#B09862"), "BOS": ("#FFB81C", "#000000"),
     "BUF": ("#FCB514", "#002654"), "CAR": ("#CC0000", "#000000"),
@@ -42,3 +44,32 @@ COUNTRY_FLAGS = {
 
 def team_logo_url(team_abbrev):
     return f"https://assets.nhle.com/logos/nhl/svg/{team_abbrev}_light.svg"
+
+NEUTRAL_COLOR = "#D0D4D8"
+
+
+def _color_difference(color_a, color_b):
+    # How different two colors look to the eye
+    (r1, g1, b1), (r2, g2, b2) = hex_to_rgb(color_a), hex_to_rgb(color_b)
+    r_mean = (r1 + r2) / 2
+    return (
+        (2 + r_mean / 256) * (r1 - r2) ** 2
+        + 4 * (g1 - g2) ** 2
+        + (2 + (255 - r_mean) / 256) * (b1 - b2) ** 2
+    ) ** 0.5
+
+
+def _brightness(color):
+    r, g, b = hex_to_rgb(color)
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def matchup_colors(away_team, home_team):
+    # If the two teams look alike, give the home team a different color
+    away_color = TEAM_COLORS.get(away_team, DEFAULT_COLORS)[0]
+    home_primary, home_secondary = TEAM_COLORS.get(home_team, DEFAULT_COLORS)
+    if _color_difference(away_color, home_primary) >= 120:
+        return away_color, home_primary
+    if _brightness(home_secondary) >= 60 and _color_difference(away_color, home_secondary) >= 120:
+        return away_color, home_secondary
+    return away_color, NEUTRAL_COLOR

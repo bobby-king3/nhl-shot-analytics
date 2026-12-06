@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import streamlit as st
 
 from dashboard.components.game_view import render_game
-from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, team_logo_url
+from dashboard.utils.colors import TEAM_NAMES, matchup_colors, team_logo_url
 from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
 
 st.markdown("""
@@ -162,8 +162,7 @@ for game in games.itertuples():
     away_won = game.away_goals > game.home_goals
     tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
     tag_html = f"<span class='game-tag'>{tag}</span>" if tag else ""
-    away_color = TEAM_COLORS.get(game.away_team, DEFAULT_COLORS)[0]
-    home_color = TEAM_COLORS.get(game.home_team, DEFAULT_COLORS)[0]
+    away_color, home_color = matchup_colors(game.away_team, game.home_team)
     away_share = game.away_xg / (game.away_xg + game.home_xg) * 100 if game.away_xg + game.home_xg else 50
     tiles_html += (
         f"<a class='game-tile' href='?date={selected_date}&game={game.game_id}' target='_self'>"
