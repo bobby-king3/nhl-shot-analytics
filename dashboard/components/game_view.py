@@ -1,10 +1,9 @@
 import streamlit as st
 
-from dashboard.utils.colors import TEAM_COLORS, DEFAULT_COLORS, TEAM_NAMES, matchup_colors, team_logo_url
+from dashboard.utils.colors import TEAM_NAMES, matchup_colors, team_logo_url
 from dashboard.utils.chart_builders import build_game_shot_map, build_cumulative_xg_chart
 from dashboard.utils.data_prep import orient_shots_full_rink, cumulative_xg, shooter_summary
 from dashboard.utils.db import get_all_players, get_game_periods, get_game_shots
-from dashboard.utils.styling import hex_to_rgb
 from dashboard.utils.video import get_video_url
 
 
@@ -16,27 +15,15 @@ def period_label(period, game_type):
     return f"{period - 3}OT"
 
 
-def team_block(team, goals, won, side):
-    primary = TEAM_COLORS.get(team, DEFAULT_COLORS)[0]
-    r, g, b = hex_to_rgb(primary)
-    logo_bg = "rgba(255,255,255,0.22)" if (0.299 * r + 0.587 * g + 0.114 * b) < 115 else "rgba(255,255,255,0.04)"
-    direction = "row" if side == "Away" else "row-reverse"
-    align = "left" if side == "Away" else "right"
-    score_color = primary if won else "rgba(255,255,255,0.55)"
-    return f"""
-<div style="display:flex; flex-direction:{direction}; align-items:center; gap:20px;">
-  <div style="flex-shrink:0; background:{logo_bg}; border-radius:8px; padding:12px; border:1px solid rgba(255,255,255,0.08);">
-    <img src="{team_logo_url(team)}" alt="{TEAM_NAMES.get(team, team)} logo" style="display:block; height:72px; width:72px; object-fit:contain; overflow:hidden;" />
-  </div>
-  <div style="text-align:{align}; min-width:0;">
-    <div style="font-size:26px; font-weight:700; color:#FAFAFA; line-height:1.15; letter-spacing:-0.5px; word-break:normal; overflow-wrap:normal;">{TEAM_NAMES.get(team, team)}</div>
-    <div style="font-size:13px; color:rgba(255,255,255,0.4); margin-top:4px; letter-spacing:0.8px;">{side}</div>
-  </div>
-  <div style="margin-{'left' if side == 'Away' else 'right'}:auto; font-size:64px; font-weight:700; line-height:1; color:{score_color};">{goals}</div>
-</div>"""
+def team_block(team, side):
+    logo = f"<img src='{team_logo_url(team)}' alt='' style='width:52px; height:52px; object-fit:contain;'>"
+    name = f"<span style='font-size:22px; font-weight:700; color:#FAFAFA;'>{TEAM_NAMES.get(team, team)}</span>"
+    justify = "flex-end" if side == "away" else "flex-start"
+    parts = logo + name if side == "away" else name + logo
+    return f"<div style='display:flex; align-items:center; gap:14px; justify-content:{justify};'>{parts}</div>"
 
 
-def box_score_html(game):
+def box_score_html(game, xg, sog):
     periods_df = get_game_periods(int(game["game_id"]))
     periods = sorted(periods_df["period"].unique()) if not periods_df.empty else [1, 2, 3]
     teams = [game["away_team"], game["home_team"]]
@@ -45,7 +32,7 @@ def box_score_html(game):
 
     head = "".join(f"<th>{period_label(p, game['game_type'])}</th>" for p in periods)
     head += "<th>SO</th>" if shootout else ""
-    head += "<th>T</th>"
+    head += "<th>T</th><th class='box-gap'>xG</th><th>SOG</th>"
 
     body = ""
     for team in teams:
@@ -53,22 +40,20 @@ def box_score_html(game):
         cells, period_goals = "", 0
         for p in periods:
             goals = int(team_rows.at[p, "goals"]) if p in team_rows.index else 0
-            xg = float(team_rows.at[p, "xg"]) if p in team_rows.index else 0.0
             period_goals += goals
-            cells += f"<td>{goals}<span class='box-xg'>{xg:.1f}</span></td>"
+            cells += f"<td>{goals}</td>"
         if shootout:
             # The shootout winner gets one extra goal on the final score
             cells += f"<td>{finals[team] - period_goals}</td>"
-        color = TEAM_COLORS.get(team, DEFAULT_COLORS)[0]
         body += (
-            f"<tr><th style='color:{color}; text-align:left;'>{team}</th>{cells}"
-            f"<td style='font-weight:800;'>{finals[team]}</td></tr>"
+            f"<tr><th style='text-align:left;'>{team}</th>{cells}"
+            f"<td style='font-weight:800;'>{finals[team]}</td>"
+            f"<td class='box-gap'>{xg.get(team, 0):.2f}</td><td>{sog.get(team, 0)}</td></tr>"
         )
 
     return (
         "<table class='box-score'>"
         f"<thead><tr><th></th>{head}</tr></thead><tbody>{body}</tbody></table>"
-        "<div style='font-size:11px; color:rgba(255,255,255,0.35); margin-top:4px;'>Goals, with xG beside</div>"
     )
 
 
@@ -154,16 +139,16 @@ def shooter_table_html(team, team_shooters, color, season, linkable_ids, max_xg)
             "<div class='shooter-row'>"
             f"<div style='min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;'>{name} "
             f"<span style='font-size:10px; color:rgba(255,255,255,0.45);'>{row.position or ''}</span></div>"
-            f"<div class='game-num'>{row.attempts}</div>"
-            f"<div class='game-num'>{row.on_goal}</div>"
-            f"<div class='game-num' style='{goals_style}'>{row.goals}</div>"
+            f"<div class='shooter-num'>{row.attempts}</div>"
+            f"<div class='shooter-num'>{row.on_goal}</div>"
+            f"<div class='shooter-num' style='{goals_style}'>{row.goals}</div>"
             f"<div style='height:5px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;'>"
             f"<div style='width:{bar_width:.0f}%; height:100%; background:{color};'></div></div>"
-            f"<div class='game-num' style='font-weight:700;'>{row.xg:.2f}</div>"
+            f"<div class='shooter-num' style='font-weight:700;'>{row.xg:.2f}</div>"
             "</div>"
         )
     header = (
-        "<div class='shooter-row game-row--header'>"
+        "<div class='shooter-row shooter-row--header'>"
         "<div style='text-align:left;'>Player</div><div style='text-align:right;'>Att</div>"
         "<div style='text-align:right;'>SOG</div><div style='text-align:right;'>G</div>"
         "<div></div><div style='text-align:right;'>xG</div></div>"
@@ -180,8 +165,6 @@ def render_game(game):
     game_date = game["game_date"]
     status = {"OT": "Final/OT", "SO": "Final/SO"}.get(game["last_period_type"], "Final")
     away_color, home_color = matchup_colors(away, home)
-    ar, ag, ab = hex_to_rgb(away_color)
-    hr, hg, hb = hex_to_rgb(home_color)
 
     st.markdown("""
 <style>
@@ -192,14 +175,14 @@ def render_game(game):
     border-radius: 8px;
     padding: 14px 16px;
   }
-  .box-score { border-collapse: collapse; margin: 0 auto; font-size: 14px; }
+  .box-score { border-collapse: collapse; width: auto; margin: 0; font-size: 14px; }
+  .box-score .box-gap { border-left: 1px solid rgba(255,255,255,0.1) !important; padding-left: 18px; }
   .box-score th, .box-score td { padding: 4px 10px; text-align: center; border: 0; }
   .box-score thead th {
     font-size: 10px; font-weight: 400; text-transform: uppercase;
     letter-spacing: 1px; color: rgba(255,255,255,0.5);
   }
   .box-score td { font-family: monospace; }
-  .box-xg { font-size: 11px; color: rgba(255,255,255,0.4); margin-left: 4px; }
   .shooter-row {
     display: grid;
     grid-template-columns: minmax(0,1fr) 36px 36px 28px 64px 40px;
@@ -209,6 +192,15 @@ def render_game(game):
     border-bottom: 1px solid rgba(255,255,255,0.05);
     font-size: 13px;
   }
+  .shooter-row--header {
+    padding: 0 0 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.5);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .shooter-num { font-family: monospace; font-size: 12px; text-align: right; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -219,30 +211,34 @@ def render_game(game):
         unsafe_allow_html=True,
     )
 
-    st.markdown(f"""
-<div style="
-  background: linear-gradient(90deg, rgba({ar},{ag},{ab},0.14) 0%, #11151d 50%, rgba({hr},{hg},{hb},0.14) 100%);
-  border-bottom: 2px solid;
-  border-image: linear-gradient(90deg, {away_color} 50%, {home_color} 50%) 1;
-  padding: 24px 20px 20px;
-  margin-top: 8px;
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-  gap: 28px;
-  align-items: center;
-">
-  {team_block(away, game['away_goals'], away_won, 'Away')}
-  <div style="text-align:center;">
-    <div style="font-size:15px; font-weight:600; color:#FAFAFA;">{status}</div>
-    <div style="font-size:13px; color:rgba(255,255,255,0.4); margin:2px 0 10px; letter-spacing:0.8px;">{game_date:%a, %b} {game_date.day}, {game_date.year}</div>
-    {box_score_html(game)}
-  </div>
-  {team_block(home, game['home_goals'], not away_won, 'Home')}
-</div>
-""", unsafe_allow_html=True)
-
     shots = orient_shots_full_rink(get_game_shots(int(game["game_id"])))
     team_colors = {away: away_color, home: home_color}
+
+    unblocked = shots[shots["event_type"] != "blocked-shot"]
+    xg = unblocked.groupby("team_abbrev")["x_goal"].sum()
+    sog = shots[shots["event_type"].isin(["shot-on-goal", "goal"])].groupby("team_abbrev").size()
+
+    def score_html(goals, won):
+        color = "#FAFAFA" if won else "rgba(255,255,255,0.45)"
+        return f"<div style='font-size:56px; font-weight:700; line-height:1; color:{color};'>{goals}</div>"
+
+    st.markdown(f"""
+<div class="chart-card" style="margin-top:8px; padding:22px 24px 18px;">
+  <div style="display:grid; grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr); gap:28px; align-items:center;">
+    {team_block(away, "away")}
+    {score_html(game["away_goals"], away_won)}
+    <div style="text-align:center;">
+      <div style="font-size:14px; font-weight:700; color:#FAFAFA;">{status}</div>
+      <div style="font-size:12px; color:rgba(255,255,255,0.45); margin-top:2px;">{game_date:%a, %b} {game_date.day}</div>
+    </div>
+    {score_html(game["home_goals"], not away_won)}
+    {team_block(home, "home")}
+  </div>
+  <div style="display:flex; justify-content:center; margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.07);">
+    {box_score_html(game, xg, sog)}
+  </div>
+</div>
+""", unsafe_allow_html=True)
 
     st.markdown("<div style='margin-top:20px'></div>", unsafe_allow_html=True)
     map_col, video_col = st.columns([3, 2])
