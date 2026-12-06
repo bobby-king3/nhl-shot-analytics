@@ -72,18 +72,32 @@ def box_score_html(game):
     )
 
 
+def goal_labels(shots, game_type):
+    # Goal list label -> highlight clip URL, in game order
+    goals = shots[shots["event_type"] == "goal"]
+    return {
+        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name or 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
+        for g in goals.itertuples()
+    }
+
+
 def render_goal_highlights(shots, clip_key, game_type):
     st.markdown(
         "<div class='section-header' style='margin-bottom:0;'>Goal Highlights</div>",
         unsafe_allow_html=True,
     )
 
-    goals = shots[shots["event_type"] == "goal"]
-    labels = {
-        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name or 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
-        for g in goals.itertuples()
-    }
+    labels = goal_labels(shots, game_type)
     radio_key = f"{clip_key}_radio"
+
+    # Open on the game's first goal that has a clip
+    if clip_key not in st.session_state:
+        with_clips = [label for label, clip in labels.items() if clip]
+        if with_clips:
+            st.session_state[clip_key] = labels[with_clips[0]]
+            st.session_state[radio_key] = with_clips[0]
+        else:
+            st.session_state[radio_key] = None
 
     def on_goal_pick():
         st.session_state[clip_key] = labels.get(st.session_state[radio_key])
@@ -117,7 +131,6 @@ def render_goal_highlights(shots, clip_key, game_type):
         st.radio(
             "Goals", list(labels),
             key=radio_key,
-            index=None,
             label_visibility="collapsed",
             on_change=on_goal_pick,
         )
@@ -274,6 +287,9 @@ def render_game(game):
         last_map_key = f"{clip_key}_last_map"
         if map_clip and map_clip != st.session_state.get(last_map_key):
             st.session_state[clip_key] = map_clip
+            # Mark the same goal in the goal list
+            clip_to_label = {clip: label for label, clip in goal_labels(shots, game["game_type"]).items()}
+            st.session_state[f"{clip_key}_radio"] = clip_to_label.get(map_clip)
         st.session_state[last_map_key] = map_clip
 
     with video_col, st.container(key="game-card-highlights"):
