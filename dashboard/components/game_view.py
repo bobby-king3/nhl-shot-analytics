@@ -74,7 +74,7 @@ def box_score_html(game):
 
 def render_goal_highlights(shots, clip_key, game_type):
     st.markdown(
-        "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:0;'>Goal Highlights</div></div>",
+        "<div class='section-header' style='margin-bottom:0;'>Goal Highlights</div>",
         unsafe_allow_html=True,
     )
 
@@ -173,6 +173,13 @@ def render_game(game):
 
     st.markdown("""
 <style>
+  /* st.container(key="game-card-...") gets the same look as .chart-card */
+  [class*="st-key-game-card"] {
+    background: #141922;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
   .box-score { border-collapse: collapse; margin: 0 auto; font-size: 14px; }
   .box-score th, .box-score td { padding: 4px 10px; text-align: center; border: 0; }
   .box-score thead th {
@@ -229,11 +236,11 @@ def render_game(game):
     map_col, video_col = st.columns([3, 2])
     clip_key = f"game_clip_{game['game_id']}"
 
-    with map_col:
+    with map_col, st.container(key="game-card-map"):
         st.markdown(
-            "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:6px;'>Shot Map</div>"
+            "<div class='section-header' style='margin-bottom:6px;'>Shot Map</div>"
             "<div style='display:flex; justify-content:space-between; font-size:12px; color:rgba(255,255,255,0.5);'>"
-            f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div></div>",
+            f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div>",
             unsafe_allow_html=True,
         )
         period_labels = {
@@ -269,19 +276,20 @@ def render_game(game):
             st.session_state[clip_key] = map_clip
         st.session_state[last_map_key] = map_clip
 
-    with video_col:
+    with video_col, st.container(key="game-card-highlights"):
         render_goal_highlights(shots, clip_key, game["game_type"])
 
-    st.markdown(
-        "<div class='chart-card' style='padding:12px 16px; margin-top:20px;'>"
-        "<div class='section-header' style='margin-bottom:0;'>Cumulative xG · All situations</div></div>",
-        unsafe_allow_html=True,
-    )
-    st.plotly_chart(
-        build_cumulative_xg_chart(cumulative_xg(shots), team_colors),
-        width="stretch",
-        key=f"game_xg_chart_{game['game_id']}",
-    )
+    st.markdown("<div style='margin-top:20px'></div>", unsafe_allow_html=True)
+    with st.container(key="game-card-xg"):
+        st.markdown(
+            "<div class='section-header' style='margin-bottom:0;'>Cumulative xG · All situations</div>",
+            unsafe_allow_html=True,
+        )
+        st.plotly_chart(
+            build_cumulative_xg_chart(cumulative_xg(shots), team_colors),
+            width="stretch",
+            key=f"game_xg_chart_{game['game_id']}",
+        )
 
     shooters = shooter_summary(shots)
     linkable_ids = set(get_all_players(int(game["season"]))["player_id"])
