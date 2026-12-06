@@ -72,7 +72,7 @@ def box_score_html(game):
     )
 
 
-def render_goal_highlights(shots, clip_key):
+def render_goal_highlights(shots, clip_key, game_type):
     st.markdown(
         "<div class='chart-card' style='padding:12px 16px;'><div class='section-header' style='margin-bottom:0;'>Goal Highlights</div></div>",
         unsafe_allow_html=True,
@@ -80,7 +80,7 @@ def render_goal_highlights(shots, clip_key):
 
     goals = shots[shots["event_type"] == "goal"]
     labels = {
-        f"P{g.period} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name or 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
+        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name or 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
         for g in goals.itertuples()
     }
     radio_key = f"{clip_key}_radio"
@@ -236,8 +236,20 @@ def render_game(game):
             f"<span>‹ {away} attacking</span><span>{home} attacking ›</span></div></div>",
             unsafe_allow_html=True,
         )
+        period_labels = {
+            period_label(p, game["game_type"]): p for p in sorted(shots["period"].unique())
+        }
+        picked = st.pills(
+            "Period",
+            options=["All"] + list(period_labels),
+            default="All",
+            key=f"game_period_{game['game_id']}",
+            label_visibility="collapsed",
+        )
+        map_shots = shots if picked in (None, "All") else shots[shots["period"] == period_labels[picked]]
+
         event = st.plotly_chart(
-            build_game_shot_map(shots, team_colors, height=300),
+            build_game_shot_map(map_shots, team_colors, height=300),
             width="stretch",
             on_select="rerun",
             selection_mode="points",
@@ -258,7 +270,7 @@ def render_game(game):
         st.session_state[last_map_key] = map_clip
 
     with video_col:
-        render_goal_highlights(shots, clip_key)
+        render_goal_highlights(shots, clip_key, game["game_type"])
 
     st.markdown(
         "<div class='chart-card' style='padding:12px 16px; margin-top:20px;'>"
