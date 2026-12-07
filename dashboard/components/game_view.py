@@ -319,4 +319,4 @@ def render_game(game):
                 ),
                 unsafe_allow_html=True,
             )
-    st.caption("Att counts every shot attempt, including blocked shots. xG counts unblocked attempts only.")
+    st.caption("Att includes blocked shots · xG counts unblocked shots only")
