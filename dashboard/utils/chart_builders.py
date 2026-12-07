@@ -3,6 +3,7 @@ import numpy as np
 from dashboard.components.rink import make_rink_figure
 from dashboard.utils.plotly_config import get_dark_layout, get_dark_xaxes, get_dark_yaxes, generate_bar_colors_for_selection
 from dashboard.utils.styling import get_performance_color
+from dashboard.utils.colors import team_logo_url
 
 
 def build_season_stats_table(season_log_df, selected_season, player_id, primary, r, g, b):
@@ -552,10 +553,12 @@ def build_game_shot_map(shots_df, team_colors, height=480):
 def build_cumulative_xg_chart(cum_df, team_colors):
     fig = go.Figure()
     end_minute = max(60, cum_df["minute"].max()) if not cum_df.empty else 60
+    top_xg = cum_df["cum_xg"].max() if not cum_df.empty else 1
 
     for minute in range(20, int(end_minute), 20):
         fig.add_vline(x=minute, line=dict(color="rgba(255,255,255,0.15)", width=1, dash="dot"))
 
+    finals = {}
     for team, color in team_colors.items():
         team_df = cum_df[cum_df["team_abbrev"] == team]
         final_xg = team_df["cum_xg"].iloc[-1] if not team_df.empty else 0
@@ -579,12 +582,30 @@ def build_cumulative_xg_chart(cum_df, team_colors):
             showlegend=False,
         ))
 
+        finals[team] = final_xg
+
+    fig.update_xaxes(**get_dark_xaxes(title="Game minute"), range=[-1, end_minute + 1], tickvals=list(range(0, int(end_minute) + 1, 20)))
+    # Team logo and final xG past the end of each line, nudged apart when the finals are close
+    logo_size = max(top_xg, 1) * 0.18
+    label_y = dict(finals)
+    (low_team, low), (high_team, high) = sorted(finals.items(), key=lambda kv: kv[1])
+    if high - low < logo_size:
+        middle = (high + low) / 2
+        label_y[high_team], label_y[low_team] = middle + logo_size / 2, middle - logo_size / 2
+    for team, color in team_colors.items():
+        fig.add_layout_image(dict(
+            source=team_logo_url(team),
+            xref="paper", yref="y",
+            x=1.01, y=label_y[team],
+            sizex=0.035, sizey=logo_size,
+            xanchor="left", yanchor="middle", sizing="contain",
+        ))
         fig.add_annotation(
-            x=end_minute, y=final_xg, text=f"{team} {final_xg:.2f}",
+            xref="paper", x=1.05, y=label_y[team], text=f"{finals[team]:.2f}",
             xanchor="left", showarrow=False, font=dict(color=color, size=12),
         )
 
-    fig.update_xaxes(**get_dark_xaxes(title="Game minute"), range=[-1, end_minute + 1], tickvals=list(range(0, int(end_minute) + 1, 20)))
-    fig.update_yaxes(**get_dark_yaxes(title="xG"), rangemode="tozero")
-    fig.update_layout(**get_dark_layout(height=260, margin_l=40, margin_r=80, margin_t=10, margin_b=40))
+    # Headroom so the top logo isn't cut off
+    fig.update_yaxes(**get_dark_yaxes(title="xG"), range=[0, max(max(top_xg, 1) * 1.15, max(label_y.values()) + logo_size * 0.6)])
+    fig.update_layout(**get_dark_layout(height=260, margin_l=40, margin_r=100, margin_t=10, margin_b=40))
     return fig
