@@ -51,9 +51,10 @@ def make_rink_figure(height=460, display_range="offense"):
     fig.update_xaxes(range=[x_min, x_max], showgrid=False, zeroline=False, showticklabels=False, fixedrange=True)
     fig.update_yaxes(range=[y_min, y_max], showgrid=False, zeroline=False, showticklabels=False, fixedrange=True,
                      scaleanchor="x", scaleratio=1)
+    on_ice = display_range == "offense"
     fig.update_layout(
-        plot_bgcolor="rgba(0,0,0,0)",
-        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="white" if on_ice else "rgba(0,0,0,0)",
+        paper_bgcolor="#0A0E1A" if on_ice else "rgba(0,0,0,0)",
         margin=dict(l=0, r=0, t=0, b=0),
         height=height,
         dragmode=False,
