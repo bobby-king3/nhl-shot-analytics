@@ -448,6 +448,7 @@ def get_game_shots(game_id: int):
                 s.y_coord,
                 s.net_x,
                 s.shot_distance,
+                s.is_empty_net,
                 s.x_goal,
                 s.strength,
                 s.highlight_clip_url,

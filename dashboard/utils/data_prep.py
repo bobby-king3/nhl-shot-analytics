@@ -84,8 +84,10 @@ def orient_shots_full_rink(shots_df):
     # Home team shoots at the right net, away team at the left
     shots = shots_df.copy()
     shoots_right = shots["net_x"] > 0
-    # Shots over 100 ft have the wrong net_x and belong at the other net
-    shoots_right = shoots_right ^ (shots["shot_distance"] > 100)
+    # Shots over 100 ft have the wrong net_x and belong at the other net,
+    # except empty-net shots, which really are taken from that far out
+    wrong_net = (shots["shot_distance"] > 100) & ~shots["is_empty_net"].fillna(False).astype(bool)
+    shoots_right = shoots_right ^ wrong_net
     flip = shoots_right != shots["is_home"]
     shots.loc[flip, ["x_coord", "y_coord"]] *= -1
     return shots
