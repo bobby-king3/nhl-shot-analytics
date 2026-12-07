@@ -550,9 +550,10 @@ def build_game_shot_map(shots_df, team_colors, height=480):
     return fig
 
 
-def build_cumulative_xg_chart(cum_df, team_colors):
+def build_cumulative_xg_chart(cum_df, team_colors, end_minute=None):
     fig = go.Figure()
-    end_minute = max(60, cum_df["minute"].max()) if not cum_df.empty else 60
+    if end_minute is None:
+        end_minute = max(60, cum_df["minute"].max()) if not cum_df.empty else 60
     top_xg = cum_df["cum_xg"].max() if not cum_df.empty else 1
 
     for minute in range(20, int(end_minute), 20):
@@ -605,7 +606,6 @@ def build_cumulative_xg_chart(cum_df, team_colors):
             xanchor="left", showarrow=False, font=dict(color=color, size=12),
         )
 
-    # Headroom so the top logo isn't cut off
     fig.update_yaxes(**get_dark_yaxes(title="xG"), range=[0, max(max(top_xg, 1) * 1.15, max(label_y.values()) + logo_size * 0.6)])
     fig.update_layout(**get_dark_layout(height=260, margin_l=40, margin_r=100, margin_t=10, margin_b=40))
     return fig

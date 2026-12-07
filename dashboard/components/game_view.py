@@ -301,7 +301,10 @@ def render_game(game):
             unsafe_allow_html=True,
         )
         st.plotly_chart(
-            build_cumulative_xg_chart(cumulative_xg(shots), team_colors),
+            build_cumulative_xg_chart(
+                cumulative_xg(shots), team_colors,
+                end_minute=65 if game["last_period_type"] == "SO" else None,
+            ),
             width="stretch",
             key=f"game_xg_chart_{game['game_id']}",
         )
