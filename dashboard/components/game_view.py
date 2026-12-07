@@ -15,12 +15,15 @@ def period_label(period, game_type):
     return f"{period - 3}OT"
 
 
-def team_block(team, side):
+def team_block(team, side, season):
     logo = f"<img src='{team_logo_url(team)}' alt='' style='width:52px; height:52px; object-fit:contain;'>"
-    name = f"<span style='font-size:22px; font-weight:700; color:#FAFAFA;'>{TEAM_NAMES.get(team, team)}</span>"
+    name = f"<span class='team-link-name'>{TEAM_NAMES.get(team, team)}</span>"
     justify = "flex-end" if side == "away" else "flex-start"
     parts = logo + name if side == "away" else name + logo
-    return f"<div style='display:flex; align-items:center; gap:14px; justify-content:{justify};'>{parts}</div>"
+    return (
+        f"<div style='display:flex; justify-content:{justify};'>"
+        f"<a class='team-link' href='/?team={team}&season={season}' target='_self'>{parts}</a></div>"
+    )
 
 
 def box_score_html(game, xg, sog):
@@ -175,6 +178,9 @@ def render_game(game):
     border-radius: 8px;
     padding: 14px 16px;
   }
+  a.team-link { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+  .team-link-name { font-size: 22px; font-weight: 700; color: #FAFAFA; }
+  a.team-link:hover .team-link-name { text-decoration: underline; text-underline-offset: 4px; }
   .box-score { border-collapse: collapse; width: auto; margin: 0 !important; font-size: 14px; }
   .box-score .box-gap { border-left: 1px solid rgba(255,255,255,0.1) !important; padding-left: 18px; }
   .box-score th, .box-score td { padding: 4px 10px; text-align: center; border: 0; }
@@ -224,14 +230,14 @@ def render_game(game):
     st.markdown(f"""
 <div class="chart-card" style="margin-top:8px; padding:20px 24px;">
   <div style="display:grid; grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr); gap:28px; align-items:center;">
-    {team_block(away, "away")}
+    {team_block(away, "away", game["season"])}
     {score_html(game["away_goals"], away_won)}
     <div style="text-align:center;">
       <div style="font-size:14px; font-weight:700; color:#FAFAFA;">{status}</div>
       <div style="font-size:12px; color:rgba(255,255,255,0.45); margin-top:2px;">{game_date:%a, %b} {game_date.day}</div>
     </div>
     {score_html(game["home_goals"], not away_won)}
-    {team_block(home, "home")}
+    {team_block(home, "home", game["season"])}
   </div>
   <div style="display:flex; justify-content:center; margin-top:18px;">
     {box_score_html(game, xg, sog)}
