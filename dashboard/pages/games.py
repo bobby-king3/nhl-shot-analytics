@@ -14,7 +14,7 @@ from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
 st.markdown("""
 <style>
   .block-container {
-    padding-top: 1rem !important;
+    padding-top: 4rem !important;  /* clears Streamlit's 60px top bar */
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
     max-width: 100% !important;
