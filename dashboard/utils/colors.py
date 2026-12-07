@@ -42,6 +42,17 @@ COUNTRY_FLAGS = {
     "DNK": "🇩🇰", "NOR": "🇳🇴", "FRA": "🇫🇷", "CHE": "🇨🇭",
 }
 
+TWO_WORD_NICKNAMES = ("Blue Jackets", "Golden Knights", "Maple Leafs", "Red Wings")
+
+
+def team_nickname(team_abbrev):
+    name = TEAM_NAMES.get(team_abbrev, team_abbrev)
+    for nickname in TWO_WORD_NICKNAMES:
+        if name.endswith(nickname):
+            return nickname
+    return name.split()[-1]
+
+
 def team_logo_url(team_abbrev):
     return f"https://assets.nhle.com/logos/nhl/svg/{team_abbrev}_light.svg"
 
@@ -49,7 +60,6 @@ NEUTRAL_COLOR = "#D0D4D8"
 
 
 def _color_difference(color_a, color_b):
-    # How different two colors look to the eye
     (r1, g1, b1), (r2, g2, b2) = hex_to_rgb(color_a), hex_to_rgb(color_b)
     r_mean = (r1 + r2) / 2
     return (
@@ -65,7 +75,6 @@ def _brightness(color):
 
 
 def matchup_colors(away_team, home_team):
-    # If the two teams look alike, give the home team a different color
     away_color = TEAM_COLORS.get(away_team, DEFAULT_COLORS)[0]
     home_primary, home_secondary = TEAM_COLORS.get(home_team, DEFAULT_COLORS)
     if _color_difference(away_color, home_primary) >= 120:

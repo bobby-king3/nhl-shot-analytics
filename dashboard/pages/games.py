@@ -8,7 +8,7 @@ from datetime import date
 import streamlit as st
 
 from dashboard.components.game_view import render_game
-from dashboard.utils.colors import TEAM_NAMES, team_logo_url
+from dashboard.utils.colors import team_logo_url, team_nickname
 from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
 
 st.markdown("""
@@ -149,7 +149,7 @@ def team_line(team, goals, won, xg, sog, more_xg):
     return (
         f"<div class='game-line' style='color:{color}; font-weight:{weight};'>"
         f"<img src='{team_logo_url(team)}' alt=''>"
-        f"<span class='game-team-name'>{TEAM_NAMES.get(team, team)}</span>"
+        f"<span class='game-team-name'>{team_nickname(team)}</span>"
         f"<span class='game-stat' style='color:{xg_color};'>{xg:.2f}</span>"
         f"<span class='game-stat' style='color:rgba(255,255,255,0.55);'>{sog}</span>"
         f"<span class='game-score'>{goals}</span></div>"
