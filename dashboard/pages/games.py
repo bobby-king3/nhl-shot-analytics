@@ -14,11 +14,13 @@ from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
 st.markdown("""
 <style>
   .block-container {
-    padding-top: 4rem !important;  /* clears Streamlit's 60px top bar */
+    padding-top: 4.5rem !important;  /* clears Streamlit's 60px top bar */
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
     max-width: 100% !important;
   }
+  /* Rows that only hold a <style> block take no space, so they don't push content down */
+  [data-testid="stElementContainer"]:has(style) { display: none; }
   .chart-card {
     background: #141922;
     border: 1px solid rgba(255,255,255,0.08);
