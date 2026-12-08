@@ -28,7 +28,15 @@ def connect() -> duckdb.DuckDBPyConnection:
     if token:
         os.environ.setdefault("motherduck_token", token)
         return duckdb.connect("md:nhl", read_only=True)
+
+    if os.environ.get("MOTHERDUCK_SSO") == "1":
+        return _sso_connection().cursor()
     return duckdb.connect(LOCAL_DB, read_only=True)
+
+
+@st.cache_resource
+def _sso_connection():
+    return duckdb.connect("md:nhl", read_only=True)
 
 @st.cache_data(ttl=3600)
 def get_last_successful_refresh():
@@ -339,3 +347,122 @@ def get_team_roster(team_abbrev: str, season: int):
     """, [team_abbrev, season]).df()
     conn.close()
     return df
+
+
+@st.cache_data(ttl=3600)
+def get_games_per_date():
+    with connect() as conn:
+        rows = conn.execute("""
+            select game_date, count(distinct game_id) as games
+            from main.mart_team_games
+            group by game_date
+            order by game_date
+        """).fetchall()
+    return {game_date: games for game_date, games in rows}
+
+
+@st.cache_data(ttl=3600)
+def get_games_on_date(game_date):
+    with connect() as conn:
+        return conn.execute("""
+            select
+                home.game_id,
+                away.team_abbrev as away_team,
+                home.team_abbrev as home_team,
+                away.gf as away_goals,
+                home.gf as home_goals,
+                home.last_period_type,
+                away.xg_for as away_xg,
+                home.xg_for as home_xg,
+                away.sog_for as away_sog,
+                home.sog_for as home_sog
+            from main.mart_team_games as home
+            join main.mart_team_games as away
+                on away.game_id = home.game_id
+                and not away.is_home
+            where home.is_home
+                and home.game_date = ?
+            order by home.game_id
+        """, [game_date]).df()
+
+
+@st.cache_data(ttl=3600)
+def get_game(game_id: int):
+    with connect() as conn:
+        cursor = conn.execute("""
+            select
+                home.game_id,
+                home.season,
+                home.game_type,
+                home.game_date,
+                away.team_abbrev as away_team,
+                home.team_abbrev as home_team,
+                away.gf as away_goals,
+                home.gf as home_goals,
+                home.last_period_type
+            from main.mart_team_games as home
+            join main.mart_team_games as away
+                on away.game_id = home.game_id
+                and not away.is_home
+            where home.is_home
+                and home.game_id = ?
+        """, [game_id])
+        row = cursor.fetchone()
+        columns = [c[0] for c in cursor.description]
+    return None if row is None else dict(zip(columns, row))
+
+
+@st.cache_data(ttl=3600)
+def get_game_periods(game_id: int):
+    # Goals per team per period; shootout attempts excluded
+    with connect() as conn:
+        return conn.execute("""
+            select
+                t.team_abbrev,
+                s.period,
+                count(*) filter (where s.event_type = 'goal') as goals
+            from main.mart_shot_events as s
+            join main.mart_team_games as t
+                on t.game_id = s.game_id
+                and t.team_id = s.team_id
+            where s.game_id = ?
+                and not (t.game_type = 2 and s.period = 5)
+            group by t.team_abbrev, s.period
+        """, [game_id]).df()
+
+
+@st.cache_data(ttl=3600)
+def get_game_shots(game_id: int):
+    with connect() as conn:
+        return conn.execute("""
+            select
+                s.event_id,
+                t.team_abbrev,
+                t.is_home,
+                s.period,
+                s.time_in_period,
+                s.seconds_in_period,
+                s.event_type,
+                s.x_coord,
+                s.y_coord,
+                s.net_x,
+                s.shot_distance,
+                s.is_empty_net,
+                s.x_goal,
+                s.strength,
+                s.highlight_clip_url,
+                s.shooter_id,
+                shooter.full_name as shooter_name,
+                shooter.position
+            from main.mart_shot_events as s
+            join main.mart_team_games as t
+                on t.game_id = s.game_id
+                and t.team_id = s.team_id
+            left join main.mart_players as shooter
+                on shooter.player_id = s.shooter_id
+            where s.game_id = ?
+                and s.x_coord is not null
+                and s.y_coord is not null
+                and not (t.game_type = 2 and s.period = 5)
+            order by s.period, s.seconds_in_period
+        """, [game_id]).df()

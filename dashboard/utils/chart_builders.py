@@ -3,6 +3,7 @@ import numpy as np
 from dashboard.components.rink import make_rink_figure
 from dashboard.utils.plotly_config import get_dark_layout, get_dark_xaxes, get_dark_yaxes, generate_bar_colors_for_selection
 from dashboard.utils.styling import get_performance_color
+from dashboard.utils.colors import team_logo_url
 
 
 def build_season_stats_table(season_log_df, selected_season, player_id, primary, r, g, b):
@@ -494,3 +495,117 @@ def build_streak_dots_grid(game_log_df):
         + "".join(dots)
         + "</div>"
     )
+
+
+def build_game_shot_map(shots_df, team_colors, height=480):
+    fig = make_rink_figure(height=height, display_range="full")
+    hovertemplate = (
+        "<b>%{customdata[0]}</b><br>"
+        "%{customdata[1]}<br>"
+        "P%{customdata[2]} %{customdata[3]}<br>"
+        "xG: %{customdata[4]}<br>"
+        "Strength: %{customdata[5]}"
+        "<extra></extra>"
+    )
+
+    for team, color in team_colors.items():
+        team_shots = shots_df[shots_df["team_abbrev"] == team]
+        groups = {
+            "shots": team_shots[~team_shots["event_type"].isin(["goal", "blocked-shot"])],
+            "blocked": team_shots[team_shots["event_type"] == "blocked-shot"],
+            "goals": team_shots[team_shots["event_type"] == "goal"],
+        }
+        for kind, df in groups.items():
+            if df.empty:
+                continue
+            if kind == "shots":
+                marker = dict(
+                    color=color, opacity=0.7, line=dict(width=0),
+                    size=6 + np.sqrt(df["x_goal"].fillna(0)) * 22,
+                )
+            elif kind == "blocked":
+                marker = dict(symbol="x", color="#374151", size=7, opacity=0.8, line=dict(width=1, color="#111827"))
+            else:
+                marker = dict(symbol="star", color=color, size=18, line=dict(color="white", width=1.5))
+
+            fig.add_trace(go.Scatter(
+                x=df["x_coord"],
+                y=df["y_coord"],
+                mode="markers",
+                marker=marker,
+                customdata=np.column_stack([
+                    df["shooter_name"].fillna("—"),
+                    df["event_type"].str.replace("-", " ").str.capitalize(),
+                    df["period"],
+                    df["time_in_period"],
+                    df["x_goal"].round(3),
+                    df["strength"],
+                    df["highlight_clip_url"].fillna(""),
+                ]),
+                hovertemplate=hovertemplate,
+                name=f"{team} {kind}",
+                showlegend=False,
+            ))
+
+    return fig
+
+
+def build_cumulative_xg_chart(cum_df, team_colors, end_minute=None):
+    fig = go.Figure()
+    if end_minute is None:
+        end_minute = max(60, cum_df["minute"].max()) if not cum_df.empty else 60
+    top_xg = cum_df["cum_xg"].max() if not cum_df.empty else 1
+
+    for minute in range(20, int(end_minute), 20):
+        fig.add_vline(x=minute, line=dict(color="rgba(255,255,255,0.15)", width=1, dash="dot"))
+
+    finals = {}
+    for team, color in team_colors.items():
+        team_df = cum_df[cum_df["team_abbrev"] == team]
+        final_xg = team_df["cum_xg"].iloc[-1] if not team_df.empty else 0
+        fig.add_trace(go.Scatter(
+            x=[0] + team_df["minute"].tolist() + [end_minute],
+            y=[0] + team_df["cum_xg"].tolist() + [final_xg],
+            mode="lines",
+            line=dict(color=color, width=2.5, shape="hv"),
+            hoverinfo="skip",
+            showlegend=False,
+        ))
+
+        goals = team_df[team_df["event_type"] == "goal"]
+        fig.add_trace(go.Scatter(
+            x=goals["minute"],
+            y=goals["cum_xg"],
+            mode="markers",
+            marker=dict(symbol="star", color=color, size=14, line=dict(color="white", width=1.5)),
+            customdata=np.column_stack([goals["shooter_name"].fillna("—"), goals["period"], goals["time_in_period"]]),
+            hovertemplate="<b>%{customdata[0]}</b><br>P%{customdata[1]} %{customdata[2]}<extra></extra>",
+            showlegend=False,
+        ))
+
+        finals[team] = final_xg
+
+    fig.update_xaxes(**get_dark_xaxes(title="Game minute"), range=[-1, end_minute + 1], tickvals=list(range(0, int(end_minute) + 1, 20)))
+    # Team logo and final xG past the end of each line, nudged apart when the finals are close
+    logo_size = max(top_xg, 1) * 0.18
+    label_y = dict(finals)
+    (low_team, low), (high_team, high) = sorted(finals.items(), key=lambda kv: kv[1])
+    if high - low < logo_size:
+        middle = (high + low) / 2
+        label_y[high_team], label_y[low_team] = middle + logo_size / 2, middle - logo_size / 2
+    for team, color in team_colors.items():
+        fig.add_layout_image(dict(
+            source=team_logo_url(team),
+            xref="paper", yref="y",
+            x=1.01, y=label_y[team],
+            sizex=0.035, sizey=logo_size,
+            xanchor="left", yanchor="middle", sizing="contain",
+        ))
+        fig.add_annotation(
+            xref="paper", x=1.05, y=label_y[team], text=f"{finals[team]:.2f}",
+            xanchor="left", showarrow=False, font=dict(color=color, size=12),
+        )
+
+    fig.update_yaxes(**get_dark_yaxes(title="xG"), range=[0, max(max(top_xg, 1) * 1.15, max(label_y.values()) + logo_size * 0.6)])
+    fig.update_layout(**get_dark_layout(height=260, margin_l=40, margin_r=100, margin_t=10, margin_b=40))
+    return fig

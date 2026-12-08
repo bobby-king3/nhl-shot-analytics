@@ -9,8 +9,9 @@ st.set_page_config(
 )
 
 pg = st.navigation([
-    st.Page("pages/teams.py", title="Teams", url_path="teams"),
-    st.Page("pages/player_card.py", title="Players", url_path="player_card")
+    st.Page("pages/games.py", title="Games", url_path="games"),
+    st.Page("pages/teams.py", title="Teams", url_path="teams", default=True),
+    st.Page("pages/player_card.py", title="Players", url_path="player_card"),
 ])
 pg.run()
 

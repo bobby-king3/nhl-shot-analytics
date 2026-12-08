@@ -1,0 +1,180 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from datetime import date
+
+import streamlit as st
+
+from dashboard.components.game_view import render_game
+from dashboard.utils.colors import team_logo_url, team_nickname
+from dashboard.utils.db import get_games_per_date, get_games_on_date, get_game
+
+st.markdown("""
+<style>
+  .block-container {
+    padding-top: 4.5rem !important;  /* clears Streamlit's 60px top bar */
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+    max-width: 100% !important;
+  }
+  /* Rows that only hold a <style> block take no space, so they don't push content down */
+  [data-testid="stElementContainer"]:has(style) { display: none; }
+  .chart-card {
+    background: #141922;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    margin-bottom: 14px;
+    font-weight: 650;
+    color: rgba(255,255,255,0.88);
+  }
+  .section-header::before {
+    content: "";
+    width: 3px;
+    height: 14px;
+    border-radius: 1px;
+    background: var(--team-primary, #C8102E);
+  }
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  a.game-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    background: #141922;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+  a.game-tile:hover { border-color: rgba(255,255,255,0.25); }
+  .game-line {
+    display: grid;
+    grid-template-columns: 28px minmax(0,1fr) 40px 32px 28px;
+    gap: 10px;
+    align-items: center;
+  }
+  .game-line img { width: 28px; height: 28px; object-fit: contain; }
+  .game-status { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .game-team-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .game-stat { font-family: monospace; font-size: 12px; text-align: right; }
+  .game-score { font-size: 22px; font-weight: 700; text-align: right; }
+  .game-tag {
+    font-size: 10px; font-weight: 700; text-align: center; padding: 1px 6px;
+    color: rgba(255,200,50,0.9); border: 1px solid rgba(255,200,50,0.4);
+    background: rgba(255,200,50,0.12); border-radius: 4px;
+  }
+</style>
+""", unsafe_allow_html=True)
+
+url_date = None
+try:
+    url_date = date.fromisoformat(st.query_params.get("date", ""))
+except (ValueError, TypeError):
+    pass
+
+# Every game day across all seasons; the date decides the season
+games_per_date = get_games_per_date()
+game_dates = list(games_per_date)
+
+date_key = "g_date"
+if date_key not in st.session_state:
+    st.session_state[date_key] = url_date if url_date in games_per_date else game_dates[-1]
+
+selected_date = st.sidebar.date_input(
+    "Date",
+    min_value=game_dates[0],
+    max_value=game_dates[-1],
+    key=date_key,
+)
+
+st.query_params.pop("season", None)
+st.query_params["date"] = selected_date.isoformat()
+
+# A game link adds ?game=<id>; show that game unless the sidebar date has moved off it
+url_game = st.query_params.get("game", "")
+if url_game:
+    game = get_game(int(url_game)) if url_game.isdigit() else None
+    if game is not None and game["game_date"] == selected_date:
+        render_game(game)
+        st.stop()
+    del st.query_params["game"]
+
+# Previous / next buttons jump to the nearest days that have games
+earlier_days = [d for d in game_dates if d < selected_date]
+later_days = [d for d in game_dates if d > selected_date]
+prev_day = earlier_days[-1] if earlier_days else None
+next_day = later_days[0] if later_days else None
+
+def go_to_day(day):
+    st.session_state[date_key] = day
+
+prev_col, title_col, next_col = st.columns([1, 3, 1], vertical_alignment="center")
+with prev_col:
+    st.button(
+        f"‹ {prev_day:%a, %b} {prev_day.day}" if prev_day else "‹",
+        on_click=go_to_day, args=(prev_day,), disabled=prev_day is None, width="stretch", key="g_prev",
+    )
+with title_col:
+    st.markdown(
+        f"<h2 style='text-align:center; margin:0;'>{selected_date:%A, %B} {selected_date.day}</h2>",
+        unsafe_allow_html=True,
+    )
+with next_col:
+    st.button(
+        f"{next_day:%a, %b} {next_day.day} ›" if next_day else "›",
+        on_click=go_to_day, args=(next_day,), disabled=next_day is None, width="stretch", key="g_next",
+    )
+
+games = get_games_on_date(selected_date)
+if games.empty:
+    st.info("No games on this date. Pick another day in the sidebar.")
+    st.stop()
+
+def team_line(team, goals, won, xg, sog, more_xg):
+    color = "#FAFAFA" if won else "rgba(255,255,255,0.55)"
+    weight = 700 if won else 400
+    xg_color = "#FAFAFA" if more_xg else "rgba(255,255,255,0.45)"
+    return (
+        f"<div class='game-line' style='color:{color}; font-weight:{weight};'>"
+        f"<img src='{team_logo_url(team)}' alt=''>"
+        f"<span class='game-team-name'>{team_nickname(team)}</span>"
+        f"<span class='game-stat' style='color:{xg_color};'>{xg:.2f}</span>"
+        f"<span class='game-stat' style='color:rgba(255,255,255,0.55);'>{sog}</span>"
+        f"<span class='game-score'>{goals}</span></div>"
+    )
+
+tiles_html = ""
+for game in games.itertuples():
+    away_won = game.away_goals > game.home_goals
+    away_more_xg = game.away_xg >= game.home_xg
+    tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
+    tag_html = f" <span class='game-tag'>{tag}</span>" if tag else ""
+    tiles_html += (
+        f"<a class='game-tile' href='?date={selected_date}&game={game.game_id}' target='_self'>"
+        "<div class='game-line game-status'>"
+        f"<span style='grid-column: 1 / 3;'>Final{tag_html}</span>"
+        "<span class='game-stat'>xG</span><span class='game-stat'>SOG</span><span></span></div>"
+        + team_line(game.away_team, game.away_goals, away_won, game.away_xg, game.away_sog, away_more_xg)
+        + team_line(game.home_team, game.home_goals, not away_won, game.home_xg, game.home_sog, not away_more_xg)
+        + "</a>"
+    )
+
+st.markdown(
+    "<div class='section-header'>Final Scores</div>"
+    f"<div class='game-grid'>{tiles_html}</div>",
+    unsafe_allow_html=True,
+)

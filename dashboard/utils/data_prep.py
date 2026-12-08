@@ -79,3 +79,37 @@ def extract_clip_url(customdata):
     if url not in ("", "nan", "None"):
         return url
     return ""
+
+def orient_shots_full_rink(shots_df):
+    # Home team shoots at the right net, away team at the left
+    shots = shots_df.copy()
+    shoots_right = shots["net_x"] > 0
+    # Shots over 100 ft have the wrong net_x and belong at the other net,
+    # except empty-net shots, which really are taken from that far out
+    wrong_net = (shots["shot_distance"] > 100) & ~shots["is_empty_net"].fillna(False).astype(bool)
+    shoots_right = shoots_right ^ wrong_net
+    flip = shoots_right != shots["is_home"]
+    shots.loc[flip, ["x_coord", "y_coord"]] *= -1
+    return shots
+
+def cumulative_xg(shots_df):
+    # Running xG per team by game minute; blocked shots carry no xG
+    unblocked = shots_df[shots_df["event_type"] != "blocked-shot"].copy()
+    unblocked["minute"] = ((unblocked["period"] - 1) * 1200 + unblocked["seconds_in_period"]) / 60
+    unblocked = unblocked.sort_values("minute")
+    unblocked["cum_xg"] = unblocked["x_goal"].fillna(0).groupby(unblocked["team_abbrev"]).cumsum()
+    return unblocked
+
+def shooter_summary(shots_df):
+    shots = shots_df.assign(
+        on_goal=shots_df["event_type"].isin(["shot-on-goal", "goal"]),
+        goal=shots_df["event_type"] == "goal",
+        # Blocked shots don't count toward xG
+        xg=shots_df["x_goal"].fillna(0).where(shots_df["event_type"] != "blocked-shot", 0),
+    )
+    return (
+        shots.groupby(["team_abbrev", "shooter_id", "shooter_name", "position"], dropna=False)
+        .agg(attempts=("event_type", "size"), on_goal=("on_goal", "sum"), goals=("goal", "sum"), xg=("xg", "sum"))
+        .reset_index()
+        .sort_values(["xg", "attempts"], ascending=False)
+    )
