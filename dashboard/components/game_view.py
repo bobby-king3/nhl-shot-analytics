@@ -201,9 +201,8 @@ def render_game(game):
     padding: 0 0 6px;
     border-bottom: 1px solid rgba(255,255,255,0.1);
     color: rgba(255,255,255,0.5);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    font-size: 11px;
+    letter-spacing: 0.3px;
   }
   .shooter-num { font-family: monospace; font-size: 12px; text-align: right; }
 </style>
