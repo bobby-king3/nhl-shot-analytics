@@ -414,14 +414,13 @@ def get_game(game_id: int):
 
 @st.cache_data(ttl=3600)
 def get_game_periods(game_id: int):
-    # Goals and unblocked xG per team per period; shootout attempts excluded
+    # Goals per team per period; shootout attempts excluded
     with connect() as conn:
         return conn.execute("""
             select
                 t.team_abbrev,
                 s.period,
-                count(*) filter (where s.event_type = 'goal') as goals,
-                coalesce(sum(s.x_goal) filter (where s.event_type <> 'blocked-shot'), 0) as xg
+                count(*) filter (where s.event_type = 'goal') as goals
             from main.mart_shot_events as s
             join main.mart_team_games as t
                 on t.game_id = s.game_id

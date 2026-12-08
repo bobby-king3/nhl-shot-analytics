@@ -64,7 +64,7 @@ def goal_labels(shots, game_type):
     # Goal list label -> highlight clip URL, in game order
     goals = shots[shots["event_type"] == "goal"]
     return {
-        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name or 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
+        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name if isinstance(g.shooter_name, str) else 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
         for g in goals.itertuples()
     }
 
@@ -129,7 +129,7 @@ def render_goal_highlights(shots, clip_key, game_type):
 def shooter_table_html(team, team_shooters, color, season, linkable_ids, max_xg):
     rows = ""
     for row in team_shooters.itertuples():
-        name = row.shooter_name or "Unknown"
+        name = row.shooter_name if isinstance(row.shooter_name, str) else "Unknown"
         if row.shooter_id in linkable_ids:
             name = (
                 f"<a href='player_card?player={int(row.shooter_id)}&season={season}' target='_self' "
@@ -141,7 +141,7 @@ def shooter_table_html(team, team_shooters, color, season, linkable_ids, max_xg)
         rows += (
             "<div class='shooter-row'>"
             f"<div style='min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;'>{name} "
-            f"<span style='font-size:10px; color:rgba(255,255,255,0.45);'>{row.position or ''}</span></div>"
+            f"<span style='font-size:10px; color:rgba(255,255,255,0.45);'>{row.position if isinstance(row.position, str) else ''}</span></div>"
             f"<div class='shooter-num'>{row.attempts}</div>"
             f"<div class='shooter-num'>{row.on_goal}</div>"
             f"<div class='shooter-num' style='{goals_style}'>{row.goals}</div>"
