@@ -53,9 +53,11 @@ def fetch_season_stats(season_id, game_type):
     rows = []
     while True:
         response = get_stats(
-            f"/skater/summary?limit=100&start={len(rows)}&isAggregate=true"
+            f"/skater/summary?isAggregate=false&isGame=false"
             f'&sort=[{{"property":"playerId","direction":"ASC"}}]'
-            f"&cayenneExp=seasonId={season_id}%20and%20gameTypeId={game_type}"
+            f"&start={len(rows)}&limit=100"
+            f"&cayenneExp=gameTypeId={game_type}%20and%20seasonId%3C={season_id}"
+            f"%20and%20seasonId%3E={season_id}"
         )
         page = response["data"]
         total = response["total"]
