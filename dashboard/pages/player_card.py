@@ -341,13 +341,23 @@ bio_text = " · ".join(
     x for x in [height_str, weight_str, hand_str, born_str, country_str] if x
 )
 
+def format_aav(usd):
+    if usd >= 1e6:
+        return f"${usd / 1e6:.2f}".rstrip("0").rstrip(".") + "M"
+    return f"${usd / 1e3:.0f}K"
+
+def expiry_year(end_season):
+    return int(end_season[:4]) + 1
+
 contract_text = None
 if cap_hit_usd:
-    contract_text = f"Cap hit ${cap_hit_usd / 1e6:.2f}M"
-    if contract_end_season:
-        contract_text += f" · Signed through {contract_end_season}"
-    if expiry_status:
-        contract_text += f" · {expiry_status} at expiry"
+    contract_text = " · ".join(
+        x for x in [
+            f"{format_aav(cap_hit_usd)} AAV",
+            f"Expires {expiry_year(contract_end_season)}" if contract_end_season else None,
+            expiry_status,
+        ] if x
+    )
 
 st.markdown(f"""
 <div style="
