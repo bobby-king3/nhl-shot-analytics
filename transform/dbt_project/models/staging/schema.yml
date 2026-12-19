@@ -68,6 +68,24 @@ models:
               config:
                 where: "shooting_pct is not null"
 
+  - name: stg_contracts
+    description: Season level player contracts from the hockey-statistics.com contracts API
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [player_id, season]
+    columns:
+      - name: player_id
+        tests:
+          - not_null
+      - name: season
+        tests:
+          - not_null
+      - name: aav_usd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
   - name: stg_moneypuck_shots
     description: Shot data from MoneyPuck with xG, rush, and rebound flags
     columns:
