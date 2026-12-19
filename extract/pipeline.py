@@ -25,14 +25,32 @@ def section(label):
     logger.info("─" * 60)
 
 
-def run_dbt(command):
+def run_dbt(*command):
     result = subprocess.run(
-        ["dbt", command, "--profiles-dir", str(DBT_DIR), "--project-dir", str(DBT_DIR)],
+        ["dbt", *command, "--profiles-dir", str(DBT_DIR), "--project-dir", str(DBT_DIR)],
         cwd=ROOT,
         env={**os.environ, "motherduck_token": os.environ.get("MOTHERDUCK_TOKEN", "")},
     )
     if result.returncode != 0:
         raise RuntimeError(f"dbt {command} failed (exit {result.returncode})")
+
+
+def record_rows_loaded(run_started_at, source, rows_loaded):
+    con = get_connection()
+    try:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS main.pipeline_runs (
+                run_started_at TIMESTAMPTZ NOT NULL,
+                source         VARCHAR NOT NULL,
+                rows_loaded    BIGINT
+            )
+        """)
+        con.execute(
+            "INSERT INTO main.pipeline_runs VALUES (?, ?, ?)",
+            [run_started_at, source, rows_loaded],
+        )
+    finally:
+        con.close()
 
 
 def record_successful_refresh():
@@ -55,26 +73,27 @@ def record_successful_refresh():
 
 def main():
     logger.info("NHL Shot Intelligence Pipeline Starting")
+    run_started_at = datetime.now(timezone.utc)
 
     section("1/6  Extract games")
-    run_extract_games()
+    record_rows_loaded(run_started_at, "games", run_extract_games())
 
     section("2/6  Extract play-by-play")
-    run_extract_play_by_play()
+    record_rows_loaded(run_started_at, "play_by_play", run_extract_play_by_play())
 
     section("3/6  Extract players")
-    run_extract_players()
+    record_rows_loaded(run_started_at, "players", run_extract_players())
 
     section("4/6  Extract skater stats")
-    run_extract_skater_stats()
+    record_rows_loaded(run_started_at, "skater_stats", run_extract_skater_stats())
 
     section("5/6  Extract MoneyPuck shots")
-    run_extract_moneypuck()
+    record_rows_loaded(run_started_at, "moneypuck", run_extract_moneypuck())
 
-    section("6/6  dbt (deps → run → test)")
+    section("6/6  dbt (deps → source freshness → build)")
     run_dbt("deps")
-    run_dbt("run")
-    run_dbt("test")
+    run_dbt("source", "freshness")
+    run_dbt("build")
 
     record_successful_refresh()
     logger.info("Pipeline complete")

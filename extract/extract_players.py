@@ -101,9 +101,16 @@ def main():
         all_players.extend(players)
         logger.info("  %s: %d players", team, len(players))
 
-    upsert_all(con, all_players, ingested_at)
+    con.execute("BEGIN")
+    try:
+        upsert_all(con, all_players, ingested_at)
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
     con.close()
     logger.info("Players extraction complete. Inserted/updated %d players across %d teams.", len(all_players), len(teams))
+    return len(all_players)
 
 
 if __name__ == "__main__":

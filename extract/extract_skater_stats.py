@@ -137,13 +137,16 @@ def main():
     seasons = get_seasons(con)
     logger.info("Seasons to process: %s", seasons)
 
+    total_rows = 0
     for season in seasons:
         count = extract_season(con, season)
+        total_rows += count
         if count is not None:
             logger.info("Season %d: %d skaters loaded", season, count)
 
     con.close()
     logger.info("Skater stats extraction complete.")
+    return total_rows
 
 
 if __name__ == "__main__":

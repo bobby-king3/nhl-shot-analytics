@@ -142,7 +142,7 @@ def main():
         raise ValueError("Set MONEYPUCK_SHOTS_URL to the ZIP link from MoneyPuck's data page")
     con = get_connection()
     try:
-        refresh(con, url)
+        return refresh(con, url)
     finally:
         con.close()
 

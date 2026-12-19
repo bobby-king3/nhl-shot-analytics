@@ -128,12 +128,15 @@ def main():
     logger.info("Already processed:           %d", len(already_processed))
     logger.info("New games to fetch:          %d", len(new_game_ids))
 
+    total_rows = 0
     for i, (game_id, season) in enumerate(new_game_ids, 1):
         shot_count = extract_game(con, game_id, season)
+        total_rows += shot_count
         logger.info("[%d/%d] game %d: %d shot events", i, len(new_game_ids), game_id, shot_count)
 
     con.close()
     logger.info("Play-by-play extraction complete.")
+    return total_rows
 
 
 if __name__ == "__main__":
