@@ -11,6 +11,9 @@ sources:
         description: Shot data from MoneyPuck including xGoal, rush, and rebound flags
       - name: raw_players
         description: Player metadata fetched from the NHL API including name, position, headshot URL, and current team
+        loaded_at_field: ingested_at
+        freshness:
+          error_after: {count: 2, period: day}
       - name: raw_games
         description: Game metadata from the NHL schedule API including date, teams, scores, and outcome
         columns:
@@ -20,3 +23,6 @@ sources:
             description: Timestamp when the stored game data last changed
       - name: raw_player_stats
         description: Season level skater stats from the NHL API including goals, assists, points, and TOI
+        loaded_at_field: ingested_at
+        freshness:
+          error_after: {count: 2, period: day}
