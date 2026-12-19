@@ -131,9 +131,14 @@ def get_player_stats(player_id: int, season: int):
             p.weight_lbs,
             p.birth_country,
             p.shoots_catches,
-            p.birth_date
+            p.birth_date,
+            c.aav_usd,
+            c.expiry_status,
+            c.end_season
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
+        left join main.mart_player_contracts c
+            on c.player_id = m.shooter_id and c.season = m.season
         where m.shooter_id = ? and m.season = ?
     """, [player_id, season]).fetchone()
     conn.close()

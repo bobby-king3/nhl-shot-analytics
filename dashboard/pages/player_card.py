@@ -314,7 +314,7 @@ st.markdown(f"""
  rebound_pctile, dist_pctile,
  goals_above_expected, gax_pctile,
  sweater_number, height_in, weight_lbs, birth_country, shoots_catches,
- birth_date) = stats
+ birth_date, cap_hit_usd, expiry_status, contract_end_season) = stats
 
 
 def format_height(inches):
@@ -340,6 +340,14 @@ identity_text = " · ".join(
 bio_text = " · ".join(
     x for x in [height_str, weight_str, hand_str, born_str, country_str] if x
 )
+
+contract_text = None
+if cap_hit_usd:
+    contract_text = f"Cap hit ${cap_hit_usd / 1e6:.2f}M"
+    if contract_end_season:
+        contract_text += f" · Signed through {contract_end_season}"
+    if expiry_status:
+        contract_text += f" · {expiry_status} at expiry"
 
 st.markdown(f"""
 <div style="
@@ -368,6 +376,7 @@ st.markdown(f"""
       {identity_text}
     </div>
     {f'<div style="font-size:12px; color:rgba(255,255,255,0.45); letter-spacing:0.2px; margin-top:4px;">{bio_text}</div>' if bio_text else ''}
+    {f'<div style="font-size:12px; color:rgba(255,255,255,0.45); letter-spacing:0.2px; margin-top:4px;">{contract_text}</div>' if contract_text else ''}
   </div>
   <a href="/?team={team_abbrev}&season={selected_season}" target="_self"
      class="team-page-link" aria-label="View {team_name} team page"
