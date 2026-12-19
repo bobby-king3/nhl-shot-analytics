@@ -226,9 +226,10 @@ def env_flag(name):
 def main():
     con = get_connection()
     create_table(con)
-    fetch_all_games(con, full_backfill=env_flag("FULL_SCHEDULE_BACKFILL"))
+    result = fetch_all_games(con, full_backfill=env_flag("FULL_SCHEDULE_BACKFILL"))
     con.close()
     logger.info("Games extraction complete.")
+    return result["inserted"] + result["updated"]
 
 
 if __name__ == "__main__":

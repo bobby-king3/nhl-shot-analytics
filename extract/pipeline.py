@@ -25,14 +25,32 @@ def section(label):
     logger.info("─" * 60)
 
 
-def run_dbt(command):
+def run_dbt(*command):
     result = subprocess.run(
-        ["dbt", command, "--profiles-dir", str(DBT_DIR), "--project-dir", str(DBT_DIR)],
+        ["dbt", *command, "--profiles-dir", str(DBT_DIR), "--project-dir", str(DBT_DIR)],
         cwd=ROOT,
         env={**os.environ, "motherduck_token": os.environ.get("MOTHERDUCK_TOKEN", "")},
     )
     if result.returncode != 0:
         raise RuntimeError(f"dbt {command} failed (exit {result.returncode})")
+
+
+def record_rows_loaded(run_started_at, source, rows_loaded):
+    con = get_connection()
+    try:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS main.pipeline_runs (
+                run_started_at TIMESTAMPTZ NOT NULL,
+                source         VARCHAR NOT NULL,
+                rows_loaded    BIGINT
+            )
+        """)
+        con.execute(
+            "INSERT INTO main.pipeline_runs VALUES (?, ?, ?)",
+            [run_started_at, source, rows_loaded],
+        )
+    finally:
+        con.close()
 
 
 def record_successful_refresh():
