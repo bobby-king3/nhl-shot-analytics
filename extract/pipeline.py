@@ -73,26 +73,27 @@ def record_successful_refresh():
 
 def main():
     logger.info("NHL Shot Intelligence Pipeline Starting")
+    run_started_at = datetime.now(timezone.utc)
 
     section("1/6  Extract games")
-    run_extract_games()
+    record_rows_loaded(run_started_at, "games", run_extract_games())
 
     section("2/6  Extract play-by-play")
-    run_extract_play_by_play()
+    record_rows_loaded(run_started_at, "play_by_play", run_extract_play_by_play())
 
     section("3/6  Extract players")
-    run_extract_players()
+    record_rows_loaded(run_started_at, "players", run_extract_players())
 
     section("4/6  Extract skater stats")
-    run_extract_skater_stats()
+    record_rows_loaded(run_started_at, "skater_stats", run_extract_skater_stats())
 
     section("5/6  Extract MoneyPuck shots")
-    run_extract_moneypuck()
+    record_rows_loaded(run_started_at, "moneypuck", run_extract_moneypuck())
 
-    section("6/6  dbt (deps → run → test)")
+    section("6/6  dbt (deps → source freshness → build)")
     run_dbt("deps")
-    run_dbt("run")
-    run_dbt("test")
+    run_dbt("source", "freshness")
+    run_dbt("build")
 
     record_successful_refresh()
     logger.info("Pipeline complete")
