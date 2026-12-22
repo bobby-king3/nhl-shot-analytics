@@ -52,7 +52,7 @@ The modeled shot table covers the 2023-24 through 2026-27 NHL seasons. Each shot
 - `mart_team_games` - team game results, goals, shots, xG, and opponent context
 - `mart_team_season` - team season records, scoring, xG, and shooting percentages
 - `mart_players` - player dimension for dashboard filters and profile cards
-- `mart_player_contracts` - one row per player per season with AAV, salary, term, and expiry status
+- `mart_player_contracts` - one row per player per season with AAV, salary, and term
 - `mart_player_team_season` - one row per player per season per team played for, so a midseason trade produces two rows
 
 **Tests** - utilized dbt tests to ensure pipeline data quality

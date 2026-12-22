@@ -11,7 +11,7 @@ from dashboard.utils.db import (
     get_player_season_log, get_all_players, get_available_seasons, get_teams
 )
 from dashboard.utils.video import get_video_url
-from dashboard.utils.styling import hex_to_rgb, get_performance_color, format_aav, contract_expiry_year
+from dashboard.utils.styling import hex_to_rgb, get_performance_color, format_aav
 from dashboard.utils.state import detect_change
 from dashboard.utils.data_prep import (
     prepare_filtered_shots, split_shots_by_type, apply_shot_type_filter,
@@ -314,7 +314,7 @@ st.markdown(f"""
  rebound_pctile, dist_pctile,
  goals_above_expected, gax_pctile,
  sweater_number, height_in, weight_lbs, birth_country, shoots_catches,
- birth_date, cap_hit_usd, expiry_status, contract_end_season) = stats
+ birth_date, cap_hit_usd) = stats
 
 
 def format_height(inches):
@@ -341,15 +341,7 @@ bio_text = " · ".join(
     x for x in [height_str, weight_str, hand_str, born_str, country_str] if x
 )
 
-contract_text = None
-if cap_hit_usd:
-    contract_text = " · ".join(
-        x for x in [
-            f"{format_aav(cap_hit_usd)} AAV",
-            f"Expires {contract_expiry_year(contract_end_season)}" if contract_end_season else None,
-            expiry_status,
-        ] if x
-    )
+contract_text = f"{format_aav(cap_hit_usd)} AAV" if cap_hit_usd else None
 
 st.markdown(f"""
 <div style="

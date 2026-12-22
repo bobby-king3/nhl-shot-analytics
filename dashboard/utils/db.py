@@ -132,9 +132,7 @@ def get_player_stats(player_id: int, season: int):
             p.birth_country,
             p.shoots_catches,
             p.birth_date,
-            c.aav_usd,
-            c.expiry_status,
-            c.end_season
+            c.aav_usd
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
         left join main.mart_player_contracts c
@@ -346,8 +344,7 @@ def get_team_roster(team_abbrev: str, season: int):
             round(m.total_xg, 1) as total_xg,
             round(m.xg_per_game, 3) as xg_per_game,
             m.goals_above_expected  as gax,
-            c.aav_usd,
-            c.end_season
+            c.aav_usd
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
         left join main.mart_player_contracts c

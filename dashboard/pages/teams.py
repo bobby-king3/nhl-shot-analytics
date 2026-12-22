@@ -10,7 +10,7 @@ from dashboard.utils.db import (
     get_available_seasons, get_teams,
     get_team_game_log, get_team_roster, get_all_team_stats,
 )
-from dashboard.utils.styling import hex_to_rgb, format_aav, contract_expiry_year
+from dashboard.utils.styling import hex_to_rgb, format_aav
 from dashboard.utils.chart_builders import (
     build_streak_dots_grid,
     build_team_rank_profile,
@@ -498,11 +498,9 @@ roster_df = roster_df.sort_values(sort_col, ascending=ascending)
 def contract_line(row):
     if pd.isna(row.aav_usd):
         return ""
-    expires = contract_expiry_year(row.end_season) if isinstance(row.end_season, str) else None
-    text = format_aav(row.aav_usd) + (f" · Expires {expires}" if expires else "")
     return (
         f"<div style='border-top:1px solid rgba(255,255,255,0.07); margin-top:12px; padding-top:9px;"
-        f" font-size:12px; color:rgba(255,255,255,0.6);'>{text}</div>"
+        f" font-size:12px; color:rgba(255,255,255,0.6);'>{format_aav(row.aav_usd)} AAV</div>"
     )
 
 cards = []
