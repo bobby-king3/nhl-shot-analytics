@@ -92,7 +92,11 @@ def main():
     record_rows_loaded(run_started_at, "moneypuck", run_extract_moneypuck())
 
     section("6/7  Extract contracts")
-    record_rows_loaded(run_started_at, "contracts", run_extract_contracts())
+
+    try:
+        record_rows_loaded(run_started_at, "contracts", run_extract_contracts())
+    except Exception:
+        logger.exception("Contracts extract failed, continuing with existing contract data")
 
     section("7/7  dbt (deps → source freshness → build)")
     run_dbt("deps")
