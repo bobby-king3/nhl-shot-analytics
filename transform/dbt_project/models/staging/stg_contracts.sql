@@ -17,6 +17,6 @@ select
     expiry_status,
     start_season,
     end_season,
-    two_way,
-    is_projected
+    two_way
 from source
+where not is_projected
