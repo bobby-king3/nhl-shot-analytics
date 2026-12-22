@@ -26,3 +26,8 @@ sources:
         loaded_at_field: ingested_at
         freshness:
           error_after: {count: 2, period: day}
+      - name: raw_contracts
+        description: Season level player contracts from the hockey-statistics.com contracts API, including cap hit (AAV) and salary
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 2, period: day}

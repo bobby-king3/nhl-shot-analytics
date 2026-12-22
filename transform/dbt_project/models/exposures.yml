@@ -12,6 +12,7 @@ exposures:
     depends_on:
       - ref('mart_players')
       - ref('mart_player_shooting')
+      - ref('mart_player_contracts')
       - ref('mart_shot_events')
       - ref('mart_team_games')
       - ref('mart_team_season')

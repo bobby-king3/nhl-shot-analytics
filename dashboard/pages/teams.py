@@ -10,7 +10,7 @@ from dashboard.utils.db import (
     get_available_seasons, get_teams,
     get_team_game_log, get_team_roster, get_all_team_stats,
 )
-from dashboard.utils.styling import hex_to_rgb
+from dashboard.utils.styling import hex_to_rgb, format_aav
 from dashboard.utils.chart_builders import (
     build_streak_dots_grid,
     build_team_rank_profile,
@@ -489,16 +489,24 @@ st.markdown(
 )
 
 # ROSTER CARD GRID
-SORT_OPTIONS = {"Points": "points", "Goals": "goals", "xG": "total_xg", "Position": "position", "Name": "last_name"}
+SORT_OPTIONS = {"Points": "points", "Goals": "goals", "xG": "total_xg", "AAV": "aav_usd", "Position": "position", "Name": "last_name"}
 sort_label = st.selectbox("Sort Roster:", options=list(SORT_OPTIONS.keys()), key="roster_sort")
 sort_col = SORT_OPTIONS[sort_label]
 ascending = sort_col in ("position", "last_name")
 roster_df = roster_df.sort_values(sort_col, ascending=ascending)
 
+def contract_line(row):
+    if pd.isna(row.aav_usd):
+        return ""
+    return (
+        f"<div style='border-top:1px solid rgba(255,255,255,0.07); margin-top:12px; padding-top:9px;"
+        f" font-size:12px; color:rgba(255,255,255,0.6);'>{format_aav(row.aav_usd)} AAV</div>"
+    )
+
 cards = []
 for row in roster_df.itertuples():
     cards.append(
-        f"<a href='player_card?player={row.player_id}' target='_self' style='display:block; height:100%; text-decoration:none; color:inherit;'>"
+        f"<a href='player_card?player={row.player_id}&season={selected_season}' target='_self' style='display:block; height:100%; text-decoration:none; color:inherit;'>"
         f"<div class='player-card' style='position:relative; height:100%; box-sizing:border-box; background:#191f29;"
         f"border:1px solid rgba(255,255,255,0.09); border-top:2px solid rgba({r},{g},{b},0.5);"
         f"border-radius:7px; padding:18px 12px 17px; text-align:center; cursor:pointer;'>"
@@ -517,6 +525,7 @@ for row in roster_df.itertuples():
         f"<div><div style='font-size:22px; font-weight:700; color:rgba(255,255,255,0.5); line-height:1;'>{row.total_xg}</div>"
         f"<div style='font-size:9px; color:rgba(255,255,255,0.3); text-transform:uppercase; letter-spacing:1px; margin-top:2px;'>xG</div></div>"
         f"</div>"
+        f"{contract_line(row)}"
         f"</div></a>"
     )
 

@@ -14,6 +14,7 @@ from extract.extract_play_by_play import main as run_extract_play_by_play
 from extract.extract_players import main as run_extract_players
 from extract.extract_skater_stats import main as run_extract_skater_stats
 from extract.extract_moneypuck import main as run_extract_moneypuck
+from extract.extract_contracts import main as run_extract_contracts
 
 ROOT = Path(__file__).parent.parent
 DBT_DIR = ROOT / "transform" / "dbt_project"
@@ -75,22 +76,29 @@ def main():
     logger.info("NHL Shot Intelligence Pipeline Starting")
     run_started_at = datetime.now(timezone.utc)
 
-    section("1/6  Extract games")
+    section("1/7  Extract games")
     record_rows_loaded(run_started_at, "games", run_extract_games())
 
-    section("2/6  Extract play-by-play")
+    section("2/7  Extract play-by-play")
     record_rows_loaded(run_started_at, "play_by_play", run_extract_play_by_play())
 
-    section("3/6  Extract players")
+    section("3/7  Extract players")
     record_rows_loaded(run_started_at, "players", run_extract_players())
 
-    section("4/6  Extract skater stats")
+    section("4/7  Extract skater stats")
     record_rows_loaded(run_started_at, "skater_stats", run_extract_skater_stats())
 
-    section("5/6  Extract MoneyPuck shots")
+    section("5/7  Extract MoneyPuck shots")
     record_rows_loaded(run_started_at, "moneypuck", run_extract_moneypuck())
 
-    section("6/6  dbt (deps → source freshness → build)")
+    section("6/7  Extract contracts")
+
+    try:
+        record_rows_loaded(run_started_at, "contracts", run_extract_contracts())
+    except Exception:
+        logger.exception("Contracts extract failed, continuing with existing contract data")
+
+    section("7/7  dbt (deps → source freshness → build)")
     run_dbt("deps")
     run_dbt("source", "freshness")
     run_dbt("build")

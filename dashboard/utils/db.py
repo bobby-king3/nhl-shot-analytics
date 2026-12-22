@@ -131,9 +131,12 @@ def get_player_stats(player_id: int, season: int):
             p.weight_lbs,
             p.birth_country,
             p.shoots_catches,
-            p.birth_date
+            p.birth_date,
+            c.aav_usd
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
+        left join main.mart_player_contracts c
+            on c.player_id = m.shooter_id and c.season = m.season
         where m.shooter_id = ? and m.season = ?
     """, [player_id, season]).fetchone()
     conn.close()
@@ -214,7 +217,8 @@ def get_all_players(season: int):
             m.primary_team_abbrev as team_abbrev
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
-        where m.season = ?
+        where m.season = ? 
+        and p.position <> 'G'
         order by p.last_name
     """, [season]).df()
     conn.close()
@@ -339,10 +343,13 @@ def get_team_roster(team_abbrev: str, season: int):
             m.sh_pct,
             round(m.total_xg, 1) as total_xg,
             round(m.xg_per_game, 3) as xg_per_game,
-            m.goals_above_expected  as gax
+            m.goals_above_expected  as gax,
+            c.aav_usd
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
-        where m.primary_team_abbrev = ? and m.season = ?
+        left join main.mart_player_contracts c
+            on c.player_id = m.shooter_id and c.season = m.season
+        where m.primary_team_abbrev = ? and m.season = ? and p.position <> 'G'
         order by m.total_xg desc
     """, [team_abbrev, season]).df()
     conn.close()

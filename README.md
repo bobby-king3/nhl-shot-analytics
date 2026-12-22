@@ -1,6 +1,6 @@
 # NHL Shot Analytics
 
-This project builds an ELT pipeline for NHL shot analytics using Python, MotherDuck, dbt, and Streamlit. It combines NHL API play by play, roster, schedule, and skater data with MoneyPuck expected goals metrics to power team and player analysis across the league.
+This project builds an ELT pipeline for NHL shot analytics using Python, MotherDuck, dbt, and Streamlit. It combines NHL API play by play, roster, schedule, and skater data with MoneyPuck expected goals metrics and player contract details to power team and player analysis across the league.
 
 [Streamlit Dashboard](https://nhl-shot-analytics.streamlit.app/)
 
@@ -27,6 +27,10 @@ The modeled shot table covers the 2023-24 through 2026-27 NHL seasons. Each shot
 - Additional shot context used to enrich the NHL play by play data
 - [MoneyPuck](https://moneypuck.com/)
 
+**Hockey-Statistics**
+- Season level player contracts with AAV, salary, and terms
+- [Hockey-Statistics Contracts API](https://nhl.hockey-statistics.com/about/contracts-api)
+
 ## dbt Models
 
 ![dbt lineage graph](assets/dbt_lineage.png)
@@ -37,6 +41,7 @@ The modeled shot table covers the 2023-24 through 2026-27 NHL seasons. Each shot
 - `stg_moneypuck_shots` - MoneyPuck shot data
 - `stg_players` - roster and player bio data
 - `stg_player_stats` - season level skater stats
+- `stg_contracts` - season level player contracts
 
 **Intermediate**
 - `int_shot_events` - joins NHL events to MoneyPuck xG, parses strength state, and calculates shot metrics
@@ -47,6 +52,7 @@ The modeled shot table covers the 2023-24 through 2026-27 NHL seasons. Each shot
 - `mart_team_games` - team game results, goals, shots, xG, and opponent context
 - `mart_team_season` - team season records, scoring, xG, and shooting percentages
 - `mart_players` - player dimension for dashboard filters and profile cards
+- `mart_player_contracts` - one row per player per season with AAV, salary, and term
 - `mart_player_team_season` - one row per player per season per team played for, so a midseason trade produces two rows
 
 **Tests** - utilized dbt tests to ensure pipeline data quality

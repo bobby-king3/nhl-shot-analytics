@@ -191,3 +191,16 @@ models:
         tests:
           - accepted_values:
               values: ['W', 'L', 'OTL']
+
+  - name: mart_player_contracts
+    description: One row per player per season with that season's contract details (cap hit, salary, status, term). Powers the contract line on the player page.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [player_id, season]
+    columns:
+      - name: player_id
+        tests:
+          - not_null
+      - name: season
+        tests:
+          - not_null
