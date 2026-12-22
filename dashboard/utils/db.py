@@ -219,7 +219,8 @@ def get_all_players(season: int):
             m.primary_team_abbrev as team_abbrev
         from main.mart_player_shooting m
         join main.mart_players p on p.player_id = m.shooter_id
-        where m.season = ?
+        where m.season = ? 
+        and p.position <> 'G'
         order by p.last_name
     """, [season]).df()
     conn.close()
@@ -351,7 +352,7 @@ def get_team_roster(team_abbrev: str, season: int):
         join main.mart_players p on p.player_id = m.shooter_id
         left join main.mart_player_contracts c
             on c.player_id = m.shooter_id and c.season = m.season
-        where m.primary_team_abbrev = ? and m.season = ?
+        where m.primary_team_abbrev = ? and m.season = ? and p.position <> 'G'
         order by m.total_xg desc
     """, [team_abbrev, season]).df()
     conn.close()
