@@ -33,6 +33,7 @@ def create_table(con):
             PRIMARY KEY (contract_id, season_id)
         )
     """)
+    con.execute("ALTER TABLE raw_contracts ADD COLUMN IF NOT EXISTS player_name VARCHAR")
 
 
 def get_seasons(con):
@@ -50,9 +51,9 @@ def fetch_season_contracts(season_id):
             {"season": season_id, "limit": PAGE_SIZE, "offset": len(rows)},
         )
         page = response["data"]
-        rows.extend(page)
-        if len(page) < PAGE_SIZE:
+        if not page:
             break
+        rows.extend(page)
         time.sleep(1)  # API allows 60 requests per minute
     return rows
 
