@@ -506,7 +506,7 @@ def contract_line(row):
 cards = []
 for row in roster_df.itertuples():
     cards.append(
-        f"<a href='player_card?player={row.player_id}' target='_self' style='display:block; height:100%; text-decoration:none; color:inherit;'>"
+        f"<a href='player_card?player={row.player_id}&season={selected_season}' target='_self' style='display:block; height:100%; text-decoration:none; color:inherit;'>"
         f"<div class='player-card' style='position:relative; height:100%; box-sizing:border-box; background:#191f29;"
         f"border:1px solid rgba(255,255,255,0.09); border-top:2px solid rgba({r},{g},{b},0.5);"
         f"border-radius:7px; padding:18px 12px 17px; text-align:center; cursor:pointer;'>"
