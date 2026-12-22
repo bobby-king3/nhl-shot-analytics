@@ -11,7 +11,7 @@ from dashboard.utils.db import (
     get_player_season_log, get_all_players, get_available_seasons, get_teams
 )
 from dashboard.utils.video import get_video_url
-from dashboard.utils.styling import hex_to_rgb, get_performance_color
+from dashboard.utils.styling import hex_to_rgb, get_performance_color, format_aav, contract_expiry_year
 from dashboard.utils.state import detect_change
 from dashboard.utils.data_prep import (
     prepare_filtered_shots, split_shots_by_type, apply_shot_type_filter,
@@ -341,20 +341,12 @@ bio_text = " · ".join(
     x for x in [height_str, weight_str, hand_str, born_str, country_str] if x
 )
 
-def format_aav(usd):
-    if usd >= 1e6:
-        return f"${usd / 1e6:.2f}".rstrip("0").rstrip(".") + "M"
-    return f"${usd / 1e3:.0f}K"
-
-def expiry_year(end_season):
-    return int(end_season[:4]) + 1
-
 contract_text = None
 if cap_hit_usd:
     contract_text = " · ".join(
         x for x in [
             f"{format_aav(cap_hit_usd)} AAV",
-            f"Expires {expiry_year(contract_end_season)}" if contract_end_season else None,
+            f"Expires {contract_expiry_year(contract_end_season)}" if contract_end_season else None,
             expiry_status,
         ] if x
     )
