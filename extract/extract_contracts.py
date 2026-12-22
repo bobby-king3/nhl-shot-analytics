@@ -7,8 +7,7 @@ from extract.nhl_client.nhl_api import get_contracts
 
 logger = logging.getLogger(__name__)
 
-PAGE_SIZE = 50
-
+PAGE_SIZE = 200
 
 def create_table(con):
     con.execute("""
@@ -37,8 +36,9 @@ def create_table(con):
 
 
 def get_seasons(con):
+    # Newest first, so a failure on the current season leaves the table stale and trips the freshness check
     rows = con.execute(
-        "SELECT DISTINCT season FROM raw_play_by_play ORDER BY season"
+        "SELECT DISTINCT season FROM raw_play_by_play ORDER BY season DESC"
     ).fetchall()
     return [r[0] for r in rows]
 
@@ -60,6 +60,8 @@ def fetch_season_contracts(season_id):
 
 def extract_season(con, season_id):
     contracts = fetch_season_contracts(season_id)
+    if not contracts:
+        raise RuntimeError(f"No contracts returned for season {season_id}")
     ingested_at = datetime.now(timezone.utc)
 
     rows = [
