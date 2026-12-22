@@ -499,12 +499,10 @@ def contract_line(row):
     if pd.isna(row.aav_usd):
         return ""
     expires = contract_expiry_year(row.end_season) if isinstance(row.end_season, str) else None
-    expiring = expires is not None and expires == int(str(selected_season)[4:])
-    color = "#f5c26b" if expiring else "rgba(255,255,255,0.6)"
     text = format_aav(row.aav_usd) + (f" · Expires {expires}" if expires else "")
     return (
         f"<div style='border-top:1px solid rgba(255,255,255,0.07); margin-top:12px; padding-top:9px;"
-        f" font-size:12px; color:{color};'>{text}</div>"
+        f" font-size:12px; color:rgba(255,255,255,0.6);'>{text}</div>"
     )
 
 cards = []
