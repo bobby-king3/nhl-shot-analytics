@@ -5,9 +5,6 @@
     <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#94A3B8"/>
     </marker>
-    <marker id="arr-g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-      <polygon points="0 0, 8 3, 0 6" fill="#16A34A"/>
-    </marker>
     <filter id="sh" x="-5%" y="-10%" width="115%" height="130%">
       <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#00000018"/>
     </filter>
@@ -26,26 +23,32 @@
   <text x="645" y="28" text-anchor="middle" font-size="9" fill="#94A3B8" font-weight="700" letter-spacing="1.5">TRANSFORM</text>
   <text x="820" y="28" text-anchor="middle" font-size="9" fill="#94A3B8" font-weight="700" letter-spacing="1.5">DASHBOARD</text>
 
-  <!-- NHL API box: center (85, 86) -->
-  <rect x="15" y="60" width="140" height="52" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="85" y="82" text-anchor="middle" font-size="13" font-weight="600" fill="#1D4ED8">NHL API</text>
-  <text x="85" y="100" text-anchor="middle" font-size="10" fill="#3B82F6">api-web.nhle.com</text>
+  <!-- NHL API box: center (85, 69) -->
+  <rect x="15" y="48" width="140" height="42" rx="8" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="85" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#1D4ED8">NHL API</text>
+  <text x="85" y="81" text-anchor="middle" font-size="10" fill="#3B82F6">api-web.nhle.com</text>
 
-  <!-- MoneyPuck box: center (85, 159) -->
-  <rect x="15" y="133" width="140" height="52" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="85" y="155" text-anchor="middle" font-size="13" font-weight="600" fill="#15803D">MoneyPuck</text>
-  <text x="85" y="173" text-anchor="middle" font-size="10" fill="#16A34A">shot level xG data</text>
+  <!-- MoneyPuck box: center (85, 123) -->
+  <rect x="15" y="102" width="140" height="42" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="85" y="120" text-anchor="middle" font-size="13" font-weight="600" fill="#15803D">MoneyPuck</text>
+  <text x="85" y="135" text-anchor="middle" font-size="10" fill="#16A34A">shot level xG data</text>
+
+  <!-- Hockey Statistics box: center (85, 177) -->
+  <rect x="15" y="156" width="140" height="42" rx="8" fill="#F3E8FF" stroke="#9333EA" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="85" y="174" text-anchor="middle" font-size="13" font-weight="600" fill="#6B21A8">Hockey Statistics</text>
+  <text x="85" y="189" text-anchor="middle" font-size="10" fill="#9333EA">player contracts</text>
 
   <!-- Arrows: sources → Python -->
-  <line x1="155" y1="86"  x2="184" y2="120" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
-  <line x1="155" y1="159" x2="184" y2="128" stroke="#16A34A" stroke-width="1.5" marker-end="url(#arr-g)"/>
+  <line x1="155" y1="69"  x2="184" y2="108" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="155" y1="123" x2="184" y2="123" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="155" y1="177" x2="184" y2="138" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#arr)"/>
 
   <!-- Python / GitHub Actions box: center (265, 123) -->
   <rect x="185" y="65" width="160" height="115" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5" filter="url(#sh)"/>
   <text x="265" y="89"  text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">Python</text>
   <text x="265" y="107" text-anchor="middle" font-size="10" fill="#475569">GitHub Actions</text>
   <text x="265" y="123" text-anchor="middle" font-size="10" fill="#64748B">daily · 07:00 UTC</text>
-  <text x="265" y="139" text-anchor="middle" font-size="10" fill="#64748B">NHL API + MoneyPuck ZIP</text>
+  <text x="265" y="139" text-anchor="middle" font-size="10" fill="#64748B">APIs + MoneyPuck ZIP</text>
   <text x="265" y="155" text-anchor="middle" font-size="10" fill="#64748B">validate CSV · load raw</text>
 
   <!-- Arrow: Python → MotherDuck -->
