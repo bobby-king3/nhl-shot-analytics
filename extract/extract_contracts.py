@@ -33,26 +33,13 @@ def create_table(con):
             PRIMARY KEY (contract_id, season_id)
         )
     """)
-    con.execute("""
-        CREATE TABLE IF NOT EXISTS raw_team_caps (
-            team_abbrev       VARCHAR,
-            season_id         INTEGER,
-            cap_ceiling_usd   DOUBLE,
-            cap_floor_usd     DOUBLE,
-            cap_penalties_usd DOUBLE,
-            ingested_at       TIMESTAMP,
-            PRIMARY KEY (team_abbrev, season_id)
-        )
-    """)
 
 
 def get_seasons(con):
     rows = con.execute(
         "SELECT DISTINCT season FROM raw_play_by_play ORDER BY season"
     ).fetchall()
-    seasons = [r[0] for r in rows]
-    future = [seasons[-1] + 10001 * i for i in range(1, 5)]
-    return seasons + future
+    return [r[0] for r in rows]
 
 
 def fetch_season_contracts(season_id):
@@ -97,30 +84,8 @@ def extract_season(con, season_id):
         for c in contracts
     ]
 
-    team_caps = [
-        (
-            t["team"],
-            season_id,
-            t.get("capCeilingUsd"),
-            t.get("capFloorUsd"),
-            t.get("totalCapPenaltiesUsd"),
-            ingested_at,
-        )
-        for t in get_contracts("/teams", {"season": season_id})["data"]
-    ]
-
     con.execute("BEGIN")
     try:
-        con.execute("DELETE FROM raw_team_caps WHERE season_id = ?", [season_id])
-        con.executemany(
-            """
-            INSERT INTO raw_team_caps (
-                team_abbrev, season_id, cap_ceiling_usd, cap_floor_usd,
-                cap_penalties_usd, ingested_at
-            ) VALUES (?,?,?,?,?,?)
-            """,
-            team_caps,
-        )
         con.execute("DELETE FROM raw_contracts WHERE season_id = ?", [season_id])
         con.executemany(
             """
