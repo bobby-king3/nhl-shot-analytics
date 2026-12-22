@@ -27,9 +27,9 @@ The modeled shot table covers the 2023-24 through 2026-27 NHL seasons. Each shot
 - Additional shot context used to enrich the NHL play by play data
 - [MoneyPuck](https://moneypuck.com/)
 
-**Hockey Statistics**
-- Season level player contracts with AAV, salary, term, and expiry status
-- [Hockey Statistics](https://hockey-statistics.com/)
+**Hockey-Statistics**
+- Season level player contracts with AAV, salary, and terms
+- [Hockey-Statistics Contracts API](https://nhl.hockey-statistics.com/about/contracts-api)
 
 ## dbt Models
 

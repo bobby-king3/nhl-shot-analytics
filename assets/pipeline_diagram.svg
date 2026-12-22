@@ -33,9 +33,9 @@
   <text x="85" y="120" text-anchor="middle" font-size="13" font-weight="600" fill="#15803D">MoneyPuck</text>
   <text x="85" y="135" text-anchor="middle" font-size="10" fill="#16A34A">shot level xG data</text>
 
-  <!-- Hockey Statistics box: center (85, 177) -->
+  <!-- Hockey-Statistics box: center (85, 177) -->
   <rect x="15" y="156" width="140" height="42" rx="8" fill="#F3E8FF" stroke="#9333EA" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="85" y="174" text-anchor="middle" font-size="13" font-weight="600" fill="#6B21A8">Hockey Statistics</text>
+  <text x="85" y="174" text-anchor="middle" font-size="13" font-weight="600" fill="#6B21A8">Hockey-Statistics</text>
   <text x="85" y="189" text-anchor="middle" font-size="10" fill="#9333EA">player contracts</text>
 
   <!-- Arrows: sources → Python -->
