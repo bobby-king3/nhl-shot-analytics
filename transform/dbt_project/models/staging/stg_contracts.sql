@@ -4,6 +4,7 @@ with source as (
 
 select
     player_id,
+    player_name,
     season_id as season,
     contract_id,
     team_abbrev,
@@ -16,6 +17,6 @@ select
     expiry_status,
     start_season,
     end_season,
-    two_way
+    two_way,
+    is_projected
 from source
-where not is_projected
