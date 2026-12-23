@@ -7,7 +7,7 @@
 with shots as (
     select * from {{ ref('mart_shot_events') }}
     where shooter_id is not null
-    and period < 5
+    and period_type in ('REG', 'OT')
 ),
 
 player_season as (

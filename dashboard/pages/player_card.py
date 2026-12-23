@@ -459,7 +459,7 @@ else:
 strength_opts = sorted(shots_df["strength"].dropna().unique())
 period_opts = sorted(shots_df["period"].dropna().unique())
 event_opts = sorted(shots_df["event_type"].dropna().unique())
-period_label = {1: "P1", 2: "P2", 3: "P3", 4: "OT"}
+period_label = {1: "P1", 2: "P2", 3: "P3", 4: "OT", 5: "2OT", 6: "3OT", 7: "4OT", 8: "5OT"}
 
 st.sidebar.markdown("---")
 strength_sel = st.sidebar.multiselect("Strength", strength_opts, default=[], placeholder="All strengths")

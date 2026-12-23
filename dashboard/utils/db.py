@@ -167,7 +167,7 @@ def get_player_shots(player_id: int, season: int):
         from main.mart_shot_events
         where shooter_id = ? and season = ?
           and x_coord is not null and y_coord is not null
-          and period < 5
+          and period_type in ('REG', 'OT')
     """, [player_id, season]).df()
     conn.close()
     return df
@@ -185,7 +185,7 @@ def get_player_game_log(player_id: int, season: int):
                 round(sum(coalesce(x_goal, 0)) filter (where event_type != 'blocked-shot'), 3) as xg
             from main.mart_shot_events
             where shooter_id = ? and season = ?
-              and period < 5
+              and period_type in ('REG', 'OT')
             group by game_id, team_id
         )
         select
