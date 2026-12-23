@@ -39,7 +39,7 @@ stints as (
 
     from {{ ref('mart_shot_events') }} s
     join team_map t on t.team_id = s.team_id
-    where s.period < 5
+    where s.period_type in ('REG', 'OT')
     group by 1, 2, 3, 4
 )
 
