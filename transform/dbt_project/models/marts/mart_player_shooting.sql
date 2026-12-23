@@ -73,23 +73,31 @@ with_player_stats as (
         and s.season    = p.season
 ),
 
--- Rank meaningful samples, then join the ranks back to every player.
+ranked_players as (
+    select
+        s.*,
+        case when p.position = 'D' then 'D' else 'F' end as position_group
+    from with_player_stats s
+    join {{ ref('stg_players') }} p on p.player_id = s.shooter_id
+    where s.shot_attempts >= 50
+),
+
+-- Rank forwards and defensemen separately, then join the ranks back to every player.
 percentiles as (
     select
         shooter_id,
         season,
 
         -- percentile ranks (0-1 scale, higher = better)
-        round(percent_rank() over (partition by season order by goals_per_game),        3)  as goals_per_game_pctile,
-        round(percent_rank() over (partition by season order by sh_pct),               3)  as sh_pct_pctile,
-        round(percent_rank() over (partition by season order by avg_xg_per_shot),      3)  as avg_xg_per_shot_pctile,
-        round(percent_rank() over (partition by season order by xg_per_game),          3)  as xg_per_game_pctile,
-        round(percent_rank() over (partition by season order by rebound_shot_pct),       3)  as rebound_shot_pct_pctile,
-        round(percent_rank() over (partition by season order by avg_shot_distance desc), 3)  as shot_distance_pctile,
-        round(percent_rank() over (partition by season order by goals_above_expected),   3)  as goals_above_expected_pctile
+        round(percent_rank() over (partition by season, position_group order by goals_per_game),        3)  as goals_per_game_pctile,
+        round(percent_rank() over (partition by season, position_group order by sh_pct),               3)  as sh_pct_pctile,
+        round(percent_rank() over (partition by season, position_group order by avg_xg_per_shot),      3)  as avg_xg_per_shot_pctile,
+        round(percent_rank() over (partition by season, position_group order by xg_per_game),          3)  as xg_per_game_pctile,
+        round(percent_rank() over (partition by season, position_group order by rebound_shot_pct),       3)  as rebound_shot_pct_pctile,
+        round(percent_rank() over (partition by season, position_group order by avg_shot_distance desc), 3)  as shot_distance_pctile,
+        round(percent_rank() over (partition by season, position_group order by goals_above_expected),   3)  as goals_above_expected_pctile
 
-    from with_player_stats
-    where shot_attempts >= 50
+    from ranked_players
 ),
 
 season_teams as (
