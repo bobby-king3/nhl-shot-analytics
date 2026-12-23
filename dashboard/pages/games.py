@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from datetime import date
 
+import pandas as pd
 import streamlit as st
 
 from dashboard.components.game_view import render_game
@@ -148,11 +149,12 @@ def team_line(team, goals, won, xg, sog, more_xg):
     color = "#FAFAFA" if won else "rgba(255,255,255,0.55)"
     weight = 700 if won else 400
     xg_color = "#FAFAFA" if more_xg else "rgba(255,255,255,0.45)"
+    xg_text = f"{xg:.2f}" if pd.notna(xg) else "—"
     return (
         f"<div class='game-line' style='color:{color}; font-weight:{weight};'>"
         f"<img src='{team_logo_url(team)}' alt=''>"
         f"<span class='game-team-name'>{team_nickname(team)}</span>"
-        f"<span class='game-stat' style='color:{xg_color};'>{xg:.2f}</span>"
+        f"<span class='game-stat' style='color:{xg_color};'>{xg_text}</span>"
         f"<span class='game-stat' style='color:rgba(255,255,255,0.55);'>{sog}</span>"
         f"<span class='game-score'>{goals}</span></div>"
     )
@@ -160,7 +162,9 @@ def team_line(team, goals, won, xg, sog, more_xg):
 tiles_html = ""
 for game in games.itertuples():
     away_won = game.away_goals > game.home_goals
+    # Both are False when xG is missing, so neither team is highlighted
     away_more_xg = game.away_xg >= game.home_xg
+    home_more_xg = game.home_xg > game.away_xg
     tag = game.last_period_type if game.last_period_type in ("OT", "SO") else ""
     tag_html = f" <span class='game-tag'>{tag}</span>" if tag else ""
     tiles_html += (
@@ -169,7 +173,7 @@ for game in games.itertuples():
         f"<span style='grid-column: 1 / 3;'>Final{tag_html}</span>"
         "<span class='game-stat'>xG</span><span class='game-stat'>SOG</span><span></span></div>"
         + team_line(game.away_team, game.away_goals, away_won, game.away_xg, game.away_sog, away_more_xg)
-        + team_line(game.home_team, game.home_goals, not away_won, game.home_xg, game.home_sog, not away_more_xg)
+        + team_line(game.home_team, game.home_goals, not away_won, game.home_xg, game.home_sog, home_more_xg)
         + "</a>"
     )
 
