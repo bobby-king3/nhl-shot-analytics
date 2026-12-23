@@ -1,3 +1,4 @@
+import pandas as pd
 import streamlit as st
 
 from dashboard.utils.colors import TEAM_NAMES, matchup_colors, team_logo_url
@@ -64,7 +65,7 @@ def goal_labels(shots, game_type):
     # Goal list label -> highlight clip URL, in game order
     goals = shots[shots["event_type"] == "goal"]
     return {
-        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name if isinstance(g.shooter_name, str) else 'Unknown'} · {g.x_goal:.2f} xG": g.highlight_clip_url
+        f"{period_label(g.period, game_type)} {g.time_in_period} · {g.team_abbrev} · {g.shooter_name if isinstance(g.shooter_name, str) else 'Unknown'} · {f'{g.x_goal:.2f}' if pd.notna(g.x_goal) else '—'} xG": g.highlight_clip_url
         for g in goals.itertuples()
     }
 
