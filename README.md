@@ -48,7 +48,7 @@ The modeled shot table covers the 2023-24 through 2026-27 NHL seasons. Each shot
 
 **Marts**
 - `mart_shot_events` - one row per shot with context, xG, positions, and video links
-- `mart_player_shooting` - player season shooting metrics and percentile ranks
+- `mart_player_shooting` - player season shooting metrics and percentile ranks by position
 - `mart_team_games` - team game results, goals, shots, xG, and opponent context
 - `mart_team_season` - team season records, scoring, xG, and shooting percentages
 - `mart_players` - player dimension for dashboard filters and profile cards
@@ -66,7 +66,7 @@ The Streamlit app has three main views:
 
 - **Games** - daily scoreboard with score, xG, and shots for every game by date.
 - **Teams** - season record, goals for and against, xG for and against, rolling xG plot, recent game results, roster details, and a Strength filter (5-on-5 by default)
-- **Players** - player cards, league percentile rankings, shot type breakdowns, game logs, career season tables, interactive shot map, and goal videos
+- **Players** - player cards, percentile rankings by position, shot type breakdowns, game logs, career season tables, interactive shot map, and goal videos
 
 **Games View**
 

@@ -558,7 +558,8 @@ with map_col:
             st.session_state["shot_selected"] = False
 
 with wheel_col:
-    st.markdown('<div class="chart-card chart-card--compact"><div class="section-header">Percentile Ranks vs. League</div>', unsafe_allow_html=True)
+    position_group = "Defensemen" if position == "D" else "Forwards"
+    st.markdown(f'<div class="chart-card chart-card--compact"><div class="section-header">Percentile Ranks vs. {position_group}</div>', unsafe_allow_html=True)
     st.caption("Min. 50 shot attempts")
 
     percentiles_available = goals_pctile is not None
